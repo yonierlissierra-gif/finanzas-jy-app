@@ -1333,7 +1333,7 @@ async function importBackup(input){
 async function empezarDeCero(){
   const movs = items.filter(i => ['ingreso','egreso','traslado','ajuste'].includes(i.tipo));
   const prest = items.filter(i => i.tipo === 'prestamo');
-  if (!confirm(`Se van a BORRAR ${movs.length} movimientos (ingresos, egresos, traslados y ajustes) y todas las cuentas quedarán en /private/tmp/claude-501/s/963999883249/scratchpad/cero.pl.\n\nAntes se descargará un respaldo completo con todo, por si lo necesitas después.\n\n¿Empezar de cero?`)) return;
+  if (!confirm(`Se van a BORRAR ${movs.length} movimientos (ingresos, egresos, traslados y ajustes) y todas las cuentas quedarán en 0.\n\nAntes se descargará un respaldo completo con todo, por si lo necesitas después.\n\n¿Empezar de cero?`)) return;
   const borrarPrest = prest.length && confirm(`¿Borrar también ${prest.length === 1 ? 'el préstamo' : 'los ' + prest.length + ' préstamos'} (${prest.map(p => p.entidad + ' ' + money(p.monto)).join(', ')})?\n\nAceptar = borrarlo también.\nCancelar = dejarlo, porque todavía se debe.`);
   await exportBackup();
   await new Promise(r => setTimeout(r, 800));
