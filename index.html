@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de Ingresos y Egresos</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e5e7eb;
+    --in:#0f8a5f; --in-bg:#e7f6ef; --out:#c2412d; --out-bg:#fbecea; --accent:#2f5bd3; --acc-bg:#eaf0fd;
+    --warn:#b45309; --warn-bg:#fdf3e4;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+  h1{font-size:20px;margin:0}
+  h3{font-size:15px;margin:24px 0 8px}
+  h4{font-size:13px;margin:12px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  main{max-width:1250px;margin:0 auto;padding:20px}
+  button,select,input,textarea{font:inherit}
+  .btn{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:8px;cursor:pointer;color:var(--ink)}
+  .btn:hover{background:#f0f2f5}
+  .btn.in{background:var(--in);border-color:var(--in);color:#fff}
+  .btn.out{background:var(--out);border-color:var(--out);color:#fff}
+  .btn.tr{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.sm{padding:4px 8px;font-size:13px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .month{display:flex;gap:6px;align-items:center}
+  .month input,.bar select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:12px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card .lbl{color:var(--muted);font-size:13px}
+  .card .val{font-size:24px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+  .card .sub{color:var(--muted);font-size:12px;margin-top:2px}
+  .card.fondo{border-top:4px solid var(--line)}
+  .card.fondo.ok{border-top-color:var(--in)} .card.fondo.bad{border-top-color:var(--out)}
+  .cards.cuentas{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin:6px 0}
+  .card.cuenta{cursor:pointer;padding:10px 14px}
+  .card.cuenta .val{font-size:19px}
+  .card.cuenta:hover{border-color:var(--accent)}
+  .card.cuenta.sel{border-color:var(--accent);background:var(--acc-bg)}
+  .card.warn{background:var(--warn-bg);border-color:#f3d3a4}
+  .totales{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:6px 0 2px}
+  .pos{color:var(--in)} .neg{color:var(--out)}
+  .wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:middle}
+  th{background:#fafbfc;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tfoot td{font-weight:700;background:#fafbfc}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  .tag.in{background:var(--in-bg);color:var(--in)} .tag.out{background:var(--out-bg);color:var(--out)}
+  .tag.acc{background:var(--acc-bg);color:var(--accent)} .tag.warn{background:var(--warn-bg);color:var(--warn)}
+  .clip{cursor:pointer;color:var(--accent);text-decoration:underline;font-size:13px;white-space:nowrap}
+  .none{color:var(--warn);font-size:13px}
+  .empty{text-align:center;color:var(--muted);padding:30px}
+  .dim{color:#c3c7cf}
+  .small{font-size:12px;color:var(--muted)}
+  dialog{border:none;border-radius:14px;padding:0;width:min(640px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  dialog::backdrop{background:rgba(15,20,30,.45)}
+  .dlg-h{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .dlg-h h2{margin:0;font-size:17px}
+  .dlg-b{padding:16px 20px;display:grid;gap:12px;max-height:72vh;overflow:auto}
+  .dlg-b label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  .dlg-b input,.dlg-b select,.dlg-b textarea{padding:9px 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:#fff}
+  .dlg-b input[readonly]{background:#f6f7f9}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .dlg-f{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+  .files{display:flex;flex-direction:column;gap:6px}
+  .file{display:flex;justify-content:space-between;align-items:center;background:#f6f7f9;border-radius:8px;padding:6px 10px;font-size:13px}
+  .preview{background:#f6f7f9;border-radius:8px;padding:10px;font-size:13px;color:var(--muted)}
+  .preview b{color:var(--ink)}
+  #dCuentas{width:min(1080px,97vw)}
+  #dCuentas td{padding:5px 6px} #dCuentas input,#dCuentas select{padding:6px 8px;width:100%}
+  #viewer{width:min(900px,96vw)}
+  #viewer img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+  #viewer iframe{width:100%;height:65vh;border:1px solid var(--line);border-radius:8px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
+  .muted{color:var(--muted);font-size:13px}
+  .note{font-size:12px;color:var(--muted)}
+  .prest{margin:10px 0}
+  .prest .tit{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .prest .tit b{font-size:16px}
+  .prest .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:10px 0}
+  .prest .stats div{background:#f6f7f9;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--muted)}
+  .prest .stats b{display:block;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .prest table{margin-top:8px}
+  .ahorro{background:var(--in-bg);color:var(--in);border-radius:8px;padding:8px 10px;font-size:13px}
+  #ingresos td:nth-child(3), #egresos td:nth-child(3), #traslados td:nth-child(8){min-width:150px}
+  #ingresos td:nth-child(2), #egresos td:nth-child(2){min-width:100px}
+  .wrap > table{overflow:visible}
+  /* Botones Editar/Borrar siempre a la vista, aunque la tabla sea más ancha que la ventana */
+  #ingresos td:last-child, #egresos td:last-child, #traslados td:last-child, #ajustesBox td:last-child{position:sticky;right:0;background:var(--card);box-shadow:-8px 0 8px -8px rgba(0,0,0,.25);white-space:nowrap}
+  #egresos th, #egresos td{padding:8px 8px}
+  .errbar{position:fixed;left:0;right:0;bottom:0;background:var(--out);color:#fff;padding:10px 16px;font-size:14px;z-index:60}
+  .login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100}
+  .login form{width:min(380px,92vw);display:grid;gap:12px;padding:24px}
+  .login label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  .login input{padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .hidden{display:none !important}
+  @media (max-width:760px){ .grid2,.grid3,.grid5{grid-template-columns:1fr 1fr} }
+</style>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div id="login" class="login">
+  <form class="card" onsubmit="return entrar(event)">
+    <h2 style="margin:0">Ingresos y Egresos JY</h2>
+    <div class="small">Entra con tu correo y contraseña.</div>
+    <label>Correo<input id="lEmail" type="email" required autocomplete="username"></label>
+    <label>Contraseña<input id="lPass" type="password" required autocomplete="current-password"></label>
+    <button class="btn primary">Entrar</button>
+    <div id="lErr" class="small neg"></div>
+  </form>
+</div>
+<header>
+  <h1>Registro de Ingresos y Egresos</h1>
+  <div class="row">
+    <button class="btn in" onclick="openIngreso()">+ Ingreso</button>
+    <button class="btn out" onclick="openEgreso()">+ Egreso</button>
+    <button class="btn tr" onclick="openTraslado()">⇄ Traslado / Cambio</button>
+    <button class="btn" onclick="openArqueo()">Cuadrar cuenta</button>
+    <button class="btn" onclick="openPrestamo()">+ Préstamo</button>
+  </div>
+  <div class="row">
+    <button class="btn sm" onclick="openCuentas()">Cuentas</button>
+    <button class="btn sm" onclick="openConfig()">Porcentajes</button>
+    <button class="btn sm" onclick="exportCSV()">Exportar mes a Excel</button>
+    <button class="btn sm" onclick="exportBackup()">Guardar respaldo</button>
+    <button class="btn sm" style="color:var(--out)" onclick="empezarDeCero()">Empezar de cero</button>
+    <span class="small" id="quien"></span>
+    <button class="btn sm" onclick="salir()">Salir</button>
+    <label class="btn sm">Cargar respaldo<input type="file" accept=".json" hidden onchange="importBackup(this)"></label>
+  </div>
+</header>
+
+<main>
+  <div class="bar">
+    <div class="month">
+      <button class="btn sm" onclick="shiftMonth(-1)">◀</button>
+      <input type="month" id="fMes">
+      <button class="btn sm" onclick="shiftMonth(1)">▶</button>
+    </div>
+    <div class="row">
+      <span class="muted">Dólar hoy (pesos por 1 USD):</span>
+      <input id="fTasa" inputmode="decimal" style="width:110px;padding:7px 9px;border:1px solid var(--line);border-radius:8px" onchange="cambiarTasaHoy()">
+      <button class="btn sm" onclick="actualizarTasa(true)" title="Buscar la tasa del día en internet">↻ Actualizar</button>
+      <span class="small" id="tasaInfo"></span>
+    </div>
+    <div class="row">
+      <span class="muted">Ver movimientos de:</span>
+      <select id="fCuenta"></select>
+      <span id="seedBox"></span>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="lbl">Ingresos del mes</div><div class="val pos" id="cIn">$0</div><div class="sub" id="cInSub"></div></div>
+    <div class="card"><div class="lbl">Egresos del mes</div><div class="val neg" id="cOut">$0</div><div class="sub" id="cOutSub"></div></div>
+    <div class="card"><div class="lbl">Disponible (sin diezmo)</div><div class="val" id="cDisp">$0</div><div class="sub">Inversión + Gastos personal + Compromiso</div></div>
+    <div class="card"><div class="lbl">Movimientos sin comprobante</div><div class="val" id="cNo">0</div></div>
+  </div>
+
+  <h3>Dinero solo para control (sin repartir)</h3>
+  <div class="small">Lo que entra con “No repartir” y lo que sale de “Sin fondo”. No cuenta en los 4 fondos.</div>
+  <div class="cards" id="controlCards"></div>
+
+  <h3>Disponible por fondo</h3>
+  <div class="cards" id="fondoCards"></div>
+
+  <h3>Fondos del mes</h3>
+  <div class="wrap"><table>
+    <thead><tr><th>Fondo</th><th class="num">%</th><th class="num">Asignado</th><th class="num">Gastado</th><th class="num">Disponible</th></tr></thead>
+    <tbody id="fondos"></tbody>
+    <tfoot id="fondosFoot"></tfoot>
+  </table></div>
+
+  <h3 id="hCuentas">Saldo de cuentas</h3>
+  <div class="small">Lo que hay en cada cuenta y en efectivo al final del mes elegido. Toca una cuenta para ver solo sus movimientos.</div>
+  <div id="cuentasBox"></div>
+
+  <h3>Análisis de inversión: ¿ha dado retorno?</h3>
+  <div class="small">Compara lo que salió del fondo Inversión (sin contar pagos de préstamos) con lo que ha vuelto como “Retorno de una inversión”. El 20% que se aparta de cada ingreso no cuenta como retorno: es dinero tuyo guardado para invertir.</div>
+  <div id="inversionBox"></div>
+
+  <h3>Préstamos</h3>
+  <div id="prestamosBox"></div>
+
+  <h3>Ingresos</h3>
+  <div class="wrap"><table>
+    <thead><tr><th>Fecha</th><th>Cuenta</th><th>Nota</th><th class="num">Monto</th><th>Reparto</th><th>Comprobante</th><th></th></tr></thead>
+    <tbody id="ingresos"></tbody>
+  </table></div>
+
+  <h3>Egresos</h3>
+  <div class="wrap"><table>
+    <thead><tr><th>Fecha</th><th>Cuenta</th><th>Nota</th><th class="num">Diezmo</th><th class="num">Inversión</th><th class="num">Gastos personal</th><th class="num">Compromiso</th><th class="num">Sin fondo</th><th class="num">Total</th><th>Comprobante</th><th></th></tr></thead>
+    <tbody id="egresos"></tbody>
+  </table></div>
+
+  <h3>Traslados, retiros y cambios de moneda</h3>
+  <div class="wrap"><table>
+    <thead><tr><th>Fecha</th><th>Sale de</th><th>Llega a</th><th class="num">Sale</th><th class="num">Llega</th><th class="num">Tasa</th><th class="num">Comisión</th><th>Nota</th><th>Comprobante</th><th></th></tr></thead>
+    <tbody id="traslados"></tbody>
+  </table></div>
+
+  <div id="ajustesBox"></div>
+
+  <p class="muted">Los datos y comprobantes se guardan en la nube (Supabase): Jorge y Yonierlis ven lo mismo desde cualquier computador o celular, y lo que la IA registre desde WhatsApp aparece aquí solo. Igual puedes descargar una copia con “Guardar respaldo”.</p>
+</main>
+
+<!-- Ingreso -->
+<dialog id="dIn">
+  <form onsubmit="return saveIngreso(event)">
+    <div class="dlg-h"><h2 id="dInT">Nuevo ingreso</h2><button type="button" class="btn sm" onclick="dIn.close()">✕</button></div>
+    <div class="dlg-b">
+      <div class="grid2">
+        <label>Fecha<input type="date" id="iFecha" required onchange="iMes.value=this.value.slice(0,7);formIngreso()"></label>
+        <label>Mes al que pertenece<input type="month" id="iMes" required></label>
+      </div>
+      <label>¿A qué cuenta entró el dinero?<select id="iCuenta" required onchange="formIngreso()"></select></label>
+      <div class="grid2">
+        <label><span id="iMontoL">Monto (USD)</span><input id="iMonto" required inputmode="decimal" placeholder="0.00" oninput="formIngreso()"></label>
+        <label id="iTasaBox" class="hidden">Tasa (pesos por 1 dólar)<input id="iTasa" inputmode="decimal" placeholder="Ej: 4.000" oninput="formIngreso()"></label>
+      </div>
+      <div class="grid2">
+        <label>¿Qué tipo de ingreso es?<select id="iClase">
+          <option value="normal">Ingreso normal (trabajo, pagos, ventas…)</option>
+          <option value="retorno">Retorno de una inversión</option>
+          <option value="prestamo">Préstamo (dinero prestado, hay que devolverlo)</option>
+        </select></label>
+        <label>Reparto<select id="iModo" onchange="formIngreso()"></select></label>
+      </div>
+      <div class="preview" id="iPrev"></div>
+      <label>Nota<textarea id="iNota" rows="2" placeholder="Ej: Pago cliente, préstamo para inversión…"></textarea></label>
+      <label>Comprobantes (foto o PDF)<input type="file" accept="image/*,application/pdf" multiple onchange="addFiles(this)"></label>
+      <div class="files" id="iFiles"></div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn" onclick="dIn.close()">Cancelar</button><button class="btn primary">Guardar</button></div>
+  </form>
+</dialog>
+
+<!-- Egreso -->
+<dialog id="dOut">
+  <form onsubmit="return saveEgreso(event)">
+    <div class="dlg-h"><h2 id="dOutT">Nuevo egreso</h2><button type="button" class="btn sm" onclick="dOut.close()">✕</button></div>
+    <div class="dlg-b">
+      <div class="grid2">
+        <label>Fecha<input type="date" id="eFecha" required onchange="eMes.value=this.value.slice(0,7);formEgreso()"></label>
+        <label>Mes al que pertenece<input type="month" id="eMes" required></label>
+      </div>
+      <div class="grid2">
+        <label>¿De qué cuenta salió el dinero?<select id="eCuenta" required onchange="formEgreso()"></select></label>
+        <label id="eTasaBox" class="hidden">Tasa (pesos por 1 dólar)<input id="eTasa" inputmode="decimal" placeholder="Ej: 4.000" oninput="formEgreso()"></label>
+      </div>
+      <label>Nota / concepto<input id="eNota" placeholder="Ej: compra comida, pago Claude…"></label>
+      <div class="grid2">
+        <label>¿Es pago de un préstamo?<select id="ePrestamo" onchange="formEgreso()"></select></label>
+        <label id="eLiqBox" class="hidden" style="flex-direction:row;align-items:center;gap:8px;margin-top:18px"><input type="checkbox" id="eLiq"> Con este pago termino de pagar el préstamo</label>
+      </div>
+      <div class="note" id="ePrHint"></div>
+      <div class="muted" id="eMontosL">¿De qué fondo sale? (en dólares) Puedes repartir un mismo egreso entre varios fondos.</div>
+      <div class="grid5" id="eMontos"></div>
+      <div class="preview" id="ePrev"></div>
+      <label>Comprobantes (foto o PDF)<input type="file" accept="image/*,application/pdf" multiple onchange="addFiles(this)"></label>
+      <div class="files" id="eFiles"></div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn" onclick="dOut.close()">Cancelar</button><button class="btn primary">Guardar</button></div>
+  </form>
+</dialog>
+
+<!-- Traslado / cambio -->
+<dialog id="dTr">
+  <form onsubmit="return saveTraslado(event)">
+    <div class="dlg-h"><h2 id="dTrT">Nuevo traslado / cambio</h2><button type="button" class="btn sm" onclick="dTr.close()">✕</button></div>
+    <div class="dlg-b">
+      <div class="note">Para pasar dinero de una cuenta a otra, sacar efectivo o cambiar dólares a pesos. No es un gasto: el dinero solo cambia de lugar. Solo la comisión, si la hay, se descuenta de un fondo.</div>
+      <div class="grid2">
+        <label>Fecha<input type="date" id="tFecha" required onchange="tMes.value=this.value.slice(0,7);formTraslado()"></label>
+        <label>Mes al que pertenece<input type="month" id="tMes" required></label>
+      </div>
+      <div class="grid2">
+        <label>Sale de<select id="tDesde" required onchange="formTraslado()"></select></label>
+        <label>Llega a<select id="tHacia" required onchange="formTraslado()"></select></label>
+      </div>
+      <div class="grid2">
+        <label><span id="tSaleL">Monto que sale</span><input id="tSale" required inputmode="decimal" placeholder="0.00" oninput="formTraslado('sale')"></label>
+        <label><span id="tEntraL">Monto que llega</span><input id="tEntra" required inputmode="decimal" placeholder="0.00" oninput="formTraslado('entra')"></label>
+      </div>
+      <label id="tTasaBox" class="hidden"><span id="tTasaL">Tasa (pesos por 1 dólar)</span><input id="tTasa" inputmode="decimal" placeholder="Ej: 4.000" oninput="formTraslado()"></label>
+      <div class="grid3">
+        <label>% de comisión que te cobraron<input id="tPct" inputmode="decimal" placeholder="Ej: 2" oninput="formTraslado('pct')"></label>
+        <label><span id="tComL">Comisión (aparte del monto que sale)</span><input id="tCom" inputmode="decimal" placeholder="0.00" oninput="formTraslado('com')"></label>
+        <label id="tComFondoBox">La comisión se descuenta de<select id="tComFondo"></select></label>
+      </div>
+      <label id="tRepBox" class="hidden">Repartir lo que llega (este dinero estaba en espera)<select id="tRep" onchange="formTraslado()"></select></label>
+      <div class="preview" id="tPrev"></div>
+      <label>Nota<input id="tNota" placeholder="Ej: retiro cajero, cambio en casa de cambio…"></label>
+      <label>Comprobantes (foto o PDF)<input type="file" accept="image/*,application/pdf" multiple onchange="addFiles(this)"></label>
+      <div class="files" id="tFiles"></div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn" onclick="dTr.close()">Cancelar</button><button class="btn primary">Guardar</button></div>
+  </form>
+</dialog>
+
+<!-- Préstamo -->
+<dialog id="dPr">
+  <form onsubmit="return savePrestamo(event)">
+    <div class="dlg-h"><h2 id="dPrT">Nuevo préstamo</h2><button type="button" class="btn sm" onclick="dPr.close()">✕</button></div>
+    <div class="dlg-b">
+      <div class="note">Anota aquí las condiciones del préstamo. El dinero que te prestaron regístralo también como ingreso (o traslado) en la cuenta donde llegó. Cada cuota que pagues regístrala como egreso eligiendo este préstamo en “¿Es pago de un préstamo?”, o con el botón “Pagar cuota”.</div>
+      <div class="grid2">
+        <label>¿Quién presta?<input id="prEntidad" required placeholder="Ej: UglyCash"></label>
+        <label>Cuenta donde llegó (opcional)<select id="prCuenta"></select></label>
+      </div>
+      <div class="grid3">
+        <label>Fecha en que se pidió<input type="date" id="prFecha" required onchange="formPrestamo('fecha')"></label>
+        <label>Monto prestado (USD)<input id="prMonto" required inputmode="decimal" oninput="formPrestamo()"></label>
+        <label>Comisión que cobraron al recibirlo<input id="prCom" inputmode="decimal" placeholder="0" oninput="formPrestamo()"></label>
+      </div>
+      <div class="grid3">
+        <label>Número de cuotas<input id="prCuotas" required inputmode="numeric" oninput="formPrestamo()"></label>
+        <label>Total a pagar en cuotas<input id="prTotal" required inputmode="decimal" oninput="formPrestamo()"></label>
+        <label>Primera cuota<input type="date" id="prPrimera" required onchange="formPrestamo()"></label>
+      </div>
+      <div class="grid2">
+        <label>Para pagarlo todo de una vez hoy pagaría<input id="prLiq" inputmode="decimal" placeholder="Opcional" oninput="formPrestamo()"></label>
+        <label>Fecha de ese valor<input type="date" id="prLiqFecha"></label>
+      </div>
+      <div class="preview" id="prPrev"></div>
+      <label>Nota<input id="prNota"></label>
+      <label>Comprobantes (foto o PDF)<input type="file" accept="image/*,application/pdf" multiple onchange="addFiles(this)"></label>
+      <div class="files" id="prFiles"></div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn" onclick="dPr.close()">Cancelar</button><button class="btn primary">Guardar</button></div>
+  </form>
+</dialog>
+
+<!-- Cuadrar cuenta / contar efectivo -->
+<dialog id="dArq">
+  <form onsubmit="return saveArqueo(event)">
+    <div class="dlg-h"><h2>Cuadrar cuenta o contar efectivo</h2><button type="button" class="btn sm" onclick="dArq.close()">✕</button></div>
+    <div class="dlg-b">
+      <div class="note">Cuenta los billetes (o mira el saldo en la app de la billetera) y escribe cuánto hay de verdad. Si no coincide con la aplicación, se guarda un ajuste con la diferencia para que vuelva a cuadrar. El ajuste no toca los fondos.</div>
+      <div class="grid2">
+        <label>Cuenta<select id="aCuenta" required onchange="formArqueo()"></select></label>
+        <label>Fecha<input type="date" id="aFecha" required onchange="formArqueo()"></label>
+      </div>
+      <div class="grid2">
+        <label>Según la aplicación<input id="aApp" readonly></label>
+        <label><span id="aRealL">Lo que hay de verdad</span><input id="aReal" required inputmode="decimal" oninput="formArqueo()"></label>
+      </div>
+      <div class="preview" id="aPrev"></div>
+      <label>Nota<input id="aNota" placeholder="Ej: no anoté un taxi, me dieron cambio de más…"></label>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn" onclick="dArq.close()">Cancelar</button><button class="btn primary">Guardar</button></div>
+  </form>
+</dialog>
+
+<!-- Cuentas -->
+<dialog id="dCuentas">
+  <form onsubmit="return saveCuentas(event)">
+    <div class="dlg-h"><h2>Cuentas y billeteras</h2><button type="button" class="btn sm" onclick="dCuentas.close()">✕</button></div>
+    <div class="dlg-b">
+      <div class="note"><b>Saldo:</b> lo que tenía la cuenta en la fecha de al lado; desde ahí la aplicación suma y resta los movimientos nuevos. Si cambias el saldo, la fecha pasa a hoy.
+        <b>% envío:</b> lo que cobra la plataforma al pasar dinero a otra cuenta. <b>% cajero:</b> lo que cobra al sacar efectivo. Con esos % la comisión de cada traslado se calcula sola (la puedes corregir).
+        <b>Reparte al transferir:</b> lo que entra a esa cuenta (como Payoneer) no se reparte en los fondos hasta que lo pasas a otra cuenta; ahí se reparte lo que llega.
+        Una cuenta con movimientos no se puede borrar: desmárcala en “Activa” para ocultarla.</div>
+      <div class="wrap"><table>
+        <thead><tr><th>Nombre</th><th>De quién</th><th>Moneda</th><th class="num">Saldo</th><th>Saldo a la fecha</th><th class="num">% envío</th><th class="num">% cajero</th><th title="Lo que entra aquí no se reparte hasta pasarlo a otra cuenta">Reparte al transferir</th><th>Activa</th><th></th></tr></thead>
+        <tbody id="cuentasRows"></tbody>
+      </table></div>
+      <div><button type="button" class="btn sm" onclick="addCuentaRow()">+ Agregar cuenta</button></div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn" onclick="dCuentas.close()">Cancelar</button><button class="btn primary">Guardar</button></div>
+  </form>
+</dialog>
+
+<!-- Porcentajes -->
+<dialog id="dCfg">
+  <form onsubmit="return saveConfig(event)">
+    <div class="dlg-h"><h2>Porcentajes de reparto</h2><button type="button" class="btn sm" onclick="dCfg.close()">✕</button></div>
+    <div class="dlg-b">
+      <div class="grid2" id="cfgFields"></div>
+      <div class="note">Deben sumar 100%. Solo aplica a los ingresos nuevos; los ya registrados guardan el reparto con el que se hicieron.</div>
+    </div>
+    <div class="dlg-f"><button type="button" class="btn" onclick="dCfg.close()">Cancelar</button><button class="btn primary">Guardar</button></div>
+  </form>
+</dialog>
+
+<!-- Visor -->
+<dialog id="viewer">
+  <div class="dlg-h"><h2 id="vTitle">Comprobante</h2><button class="btn sm" onclick="closeViewer()">✕</button></div>
+  <div class="dlg-b" id="vBody"></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<!-- ===== Lógica de cálculo (sin pantalla) ===== -->
+<script id="core">
+const FONDOS = [
+  {key:'diezmo',     nombre:'Diezmo'},
+  {key:'inversion',  nombre:'Inversión'},
+  {key:'personal',   nombre:'Gastos personal'},
+  {key:'compromiso', nombre:'Compromiso'},
+];
+const SIN_FONDO = 'ninguno';
+const EN_ESPERA = 'espera';   // ingreso a una cuenta tipo Payoneer: se reparte cuando se transfiere a otra cuenta
+const PCT_DEFAULT = {diezmo:10, inversion:20, personal:15, compromiso:55};
+
+const DUENOS = {esposo:'Jorge', yo:'Yonierlis', compartido:'Efectivo'};
+const CUENTAS_DEFAULT = [
+  {id:'esp-uglycash',  nombre:'UglyCash',  dueno:'esposo', moneda:'USD'},
+  {id:'esp-binance',   nombre:'Binance',   dueno:'esposo', moneda:'USD'},
+  {id:'esp-coincenda', nombre:'Coincenda', dueno:'esposo', moneda:'COP'},
+  {id:'esp-wally',     nombre:'Wally',     dueno:'esposo', moneda:'USD'},
+  {id:'esp-ontop',     nombre:'Ontop',     dueno:'esposo', moneda:'USD'},
+  {id:'esp-artm',      nombre:'ARTM',      dueno:'esposo', moneda:'USD'},
+  {id:'yo-uglycash',   nombre:'UglyCash',  dueno:'yo', moneda:'USD'},
+  {id:'yo-coincenda',  nombre:'Coincenda', dueno:'yo', moneda:'COP'},
+  {id:'yo-wally',      nombre:'Wally',     dueno:'yo', moneda:'USD'},
+  {id:'yo-binance',    nombre:'Binance',   dueno:'yo', moneda:'USD'},
+  {id:'yo-payoneer',   nombre:'Payoneer',  dueno:'yo', moneda:'USD', repartirAlSalir:true},
+  {id:'efectivo-usd',  nombre:'Efectivo dólares', dueno:'compartido', moneda:'USD'},
+  {id:'efectivo-cop',  nombre:'Efectivo pesos',   dueno:'compartido', moneda:'COP'},
+].map(c => ({saldoInicial:0, activa:true, pctEnvio:0, pctCajero:0, ...c}));
+
+// % que cobra la cuenta: retiro en cajero si el dinero va a una cuenta de efectivo; si no, envío.
+function pctComision(desde, hacia){
+  if (!desde) return 0;
+  return (hacia && hacia.dueno === 'compartido') ? (desde.pctCajero || 0) : (desde.pctEnvio || 0);
+}
+
+// Convierte a dólares. La tasa es "pesos por 1 dólar".
+function aUSD(monto, moneda, tasa){ return moneda === 'COP' ? (tasa > 0 ? monto / tasa : 0) : monto; }
+function totalMontos(m){ return Object.values(m || {}).reduce((s, v) => s + (v || 0), 0); }
+
+// Reparte un ingreso (en USD): 'auto' = según porcentajes; un fondo = todo a ese fondo; 'ninguno' = no se reparte.
+function repartir(monto, modo, pct){
+  const a = {diezmo:0, inversion:0, personal:0, compromiso:0};
+  if (modo === 'auto') FONDOS.forEach(f => a[f.key] = monto * pct[f.key] / 100);
+  else if (a.hasOwnProperty(modo)) a[modo] = monto;
+  return a;
+}
+
+// Comisión de un traslado, en USD.
+function comisionUSD(t){
+  if (!t.comision) return 0;
+  return t.monedaDesde === 'COP' ? aUSD(t.comision, 'COP', t.tasa) : t.comision;
+}
+
+// Resumen de un mes (todo en USD), igual que las filas "MONTOS TOTALES" y "EGRESOS" del Excel.
+function resumen(items, mes){
+  const r = {ingresosRepartidos:0, ingresosDirectos:0, ingresosSinFondo:0, ingresosEnEspera:0, repartidoTraslados:0, controlEntra:0, controlSale:0, egresos:0, egresosSinFondo:0, comisiones:0,
+             asignado:{}, gastado:{}, disponible:{}, sinComprobante:0};
+  FONDOS.forEach(f => { r.asignado[f.key] = 0; r.gastado[f.key] = 0; });
+  for (const i of items){
+    if (i.mes !== mes) continue;
+    if (i.tipo === 'ingreso'){
+      if (i.modo === 'auto') r.ingresosRepartidos += i.monto;
+      else if (i.modo === SIN_FONDO) r.ingresosSinFondo += i.monto;
+      else if (i.modo === EN_ESPERA) r.ingresosEnEspera += i.monto;
+      else r.ingresosDirectos += i.monto;
+      FONDOS.forEach(f => r.asignado[f.key] += i.asignacion[f.key] || 0);
+    } else if (i.tipo === 'egreso'){
+      FONDOS.forEach(f => r.gastado[f.key] += i.montos[f.key] || 0);
+      r.egresosSinFondo += i.montos[SIN_FONDO] || 0;
+      r.controlSale += i.montos[SIN_FONDO] || 0;
+      r.egresos += totalMontos(i.montos);
+    } else if (i.tipo === 'traslado'){
+      if (i.asignacion){   // salió de Payoneer (o similar): se reparte lo que llegó
+        FONDOS.forEach(f => r.asignado[f.key] += i.asignacion[f.key] || 0);
+        if (i.reparto !== SIN_FONDO) r.repartidoTraslados += i.montoRepartido || 0;
+        else r.controlEntra += i.montoRepartido || 0;   // salió de Payoneer y se dejó sin repartir
+      }
+      const c = comisionUSD(i);
+      if (c){
+        r.comisiones += c; r.egresos += c;
+        if (r.gastado.hasOwnProperty(i.comisionFondo)) r.gastado[i.comisionFondo] += c; else r.egresosSinFondo += c;
+        if (i.comisionFondo === SIN_FONDO && !i.asignacion) r.controlSale += c;
+      }
+    }
+    if (['ingreso','egreso','traslado'].includes(i.tipo) && !(i.comprobantes || []).length) r.sinComprobante++;
+  }
+  FONDOS.forEach(f => r.disponible[f.key] = r.asignado[f.key] - r.gastado[f.key]);
+  r.disponibleSinDiezmo = r.disponible.inversion + r.disponible.personal + r.disponible.compromiso;
+  r.controlEntra += r.ingresosSinFondo;
+  r.controlQueda = r.controlEntra - r.controlSale;
+  r.disponibleTotal = r.disponibleSinDiezmo + r.disponible.diezmo;
+  return r;
+}
+
+// Saldo de cada cuenta (en su propia moneda) con los movimientos hasta la fecha 'hasta' (incluida).
+// ¿El movimiento ya estaba incluido en el saldo anotado de la cuenta? (fecha anterior, o mismo día registrado antes de anotarlo)
+function yaIncluido(c, i){
+  return !!(c && c.saldoFecha && (i.fecha < c.saldoFecha || (i.fecha === c.saldoFecha && (i.creado || 0) <= (c.saldoMarca || 0))));
+}
+// Si la cuenta tiene "saldoFecha", el saldo inicial es lo que había ese día: los movimientos de esa fecha
+// registrados antes de anotar el saldo (o de fechas anteriores) ya están incluidos y no se vuelven a sumar.
+function saldos(items, cuentas, hasta){
+  const s = {}, ref = {}; cuentas.forEach(c => { s[c.id] = c.saldoInicial || 0; ref[c.id] = c; });
+  const add = (id, v, i) => {
+    if (!id || !s.hasOwnProperty(id)) return;
+    const c = ref[id];
+    if (yaIncluido(c, i)) return;
+    s[id] += v;
+  };
+  let sinCuenta = 0;
+  for (const i of items){
+    if (hasta && i.fecha > hasta) continue;
+    if (i.tipo === 'ingreso'){ if (!i.cuenta) sinCuenta++; add(i.cuenta, i.montoOrig ?? i.monto, i); }
+    else if (i.tipo === 'egreso'){ if (!i.cuenta) sinCuenta++; add(i.cuenta, -totalMontos(i.montosOrig || i.montos), i); }
+    else if (i.tipo === 'traslado'){ add(i.desde, -(i.montoSale + (i.comision || 0)), i); add(i.hacia, i.montoEntra, i); }
+    else if (i.tipo === 'ajuste'){ add(i.cuenta, i.monto, i); }
+  }
+  return {saldo:s, sinCuenta};
+}
+
+// Suma meses a una fecha 'YYYY-MM-DD' manteniendo el día (si el mes es más corto, el último día).
+function addMeses(f, n){
+  const [y, m, d] = f.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + n, 1));
+  const ultimo = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,'0')}-${String(Math.min(d, ultimo)).padStart(2,'0')}`;
+}
+const diasEntre = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+
+// Estado de un préstamo: los pagos son egresos marcados con prestamoId.
+function estadoPrestamo(p, items, hoy){
+  const pagos = items.filter(i => i.tipo === 'egreso' && i.prestamoId === p.id).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const pagado = pagos.reduce((s, i) => s + totalMontos(i.montos), 0);
+  const liquidado = pagos.some(i => i.liquida) || pagado >= p.totalPagar - 0.009;
+  const cuotasPagadas = liquidado ? p.cuotas : Math.min(p.cuotas, Math.floor(pagado / p.valorCuota + 0.0001));
+  const calendario = Array.from({length: p.cuotas}, (_, k) => ({n: k + 1, fecha: addMeses(p.primeraCuota, k), valor: p.valorCuota, pagada: k < cuotasPagadas}));
+  const proxima = liquidado ? null : (calendario[cuotasPagadas] || null);
+  const falta = liquidado ? 0 : Math.max(0, p.totalPagar - pagado);
+  const vencidas = liquidado ? 0 : calendario.filter(c => !c.pagada && c.fecha < hoy).length;
+  return {pagos, pagado, liquidado, cuotasPagadas, calendario, proxima, falta, vencidas};
+}
+
+// Análisis de inversión por mes: lo invertido (egresos del fondo Inversión, sin pagos de préstamos, más comisiones
+// cargadas a Inversión) frente a los retornos (ingresos marcados como "retorno").
+function analisisInversion(items){
+  const m = {};
+  const mes = k => (m[k] = m[k] || {mes:k, invertido:0, retornos:0});
+  for (const i of items){
+    if (i.tipo === 'egreso' && !i.prestamoId && i.montos?.inversion) mes(i.mes).invertido += i.montos.inversion;
+    else if (i.tipo === 'traslado' && i.comisionFondo === 'inversion' && !i.asignacion) mes(i.mes).invertido += comisionUSD(i);
+    else if (i.tipo === 'ingreso' && i.clase === 'retorno') mes(i.mes).retornos += i.monto;
+  }
+  let acI = 0, acR = 0;
+  const meses = Object.values(m).sort((a, b) => a.mes.localeCompare(b.mes)).map(x => {
+    acI += x.invertido; acR += x.retornos;
+    return {...x, diferencia: x.retornos - x.invertido, acInvertido: acI, acRetornos: acR, acDiferencia: acR - acI};
+  });
+  return {meses, invertido: acI, retornos: acR, diferencia: acR - acI, recuperado: acI > 0 ? acR / acI * 100 : 0};
+}
+
+// Lee un número escrito a mano: "1.500", "1,500.50", "200.000", "4.000", "12,5"…
+function num(s){
+  s = String(s ?? '').trim().replace(/[$\s]|COP|USD/gi, '');
+  if (!s) return 0;
+  const neg = s.startsWith('-'); s = s.replace(/^-/, '');
+  const lastDot = s.lastIndexOf('.'), lastCom = s.lastIndexOf(',');
+  if (lastDot >= 0 && lastCom >= 0){
+    const dec = lastDot > lastCom ? '.' : ',', mil = dec === '.' ? ',' : '.';
+    s = s.split(mil).join('').replace(dec, '.');
+  } else if (lastDot >= 0 || lastCom >= 0){
+    const sep = lastDot >= 0 ? '.' : ',';
+    const parts = s.split(sep);
+    if (parts.length > 2 || parts[parts.length-1].length === 3) s = parts.join('');   // separador de miles
+    else s = parts.join('.');                                                         // decimales
+  }
+  if (!/^\d*\.?\d+$/.test(s)) return NaN;
+  const n = parseFloat(s); return neg ? -n : n;
+}
+</script>
+
+<!-- ===== Pantalla ===== -->
+<script>
+/* --- Nube (Supabase) --- */
+const CFG = window.FINANZAS_CONFIG || {};
+const configOk = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && !/TU-PROYECTO|TU-CLAVE/.test(CFG.supabaseUrl + CFG.supabaseAnonKey));
+const sb = configOk && window.supabase ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
+const BUCKET = 'comprobantes';
+let items = [], editing = null, pendingFiles = [], openUrls = [];
+let PCT = {...PCT_DEFAULT};
+let CUENTAS = CUENTAS_DEFAULT.map(c => ({...c}));
+// Cuentas, porcentajes y tasa del día se guardan en la tabla "config" (los ven Jorge y Yonierlis).
+async function guardarConfig(clave, valor){
+  const {error} = await sb.from('config').upsert({clave, valor, updated_at: new Date().toISOString()});
+  if (error) mostrarError('No se pudo guardar la configuración: ' + error.message);
+}
+const guardarCuentas = () => guardarConfig('cuentas', CUENTAS);
+async function cargarConfig(){
+  const {data, error} = await sb.from('config').select('clave, valor');
+  if (error) throw new Error('No se pudo leer la configuración: ' + error.message);
+  const c = Object.fromEntries((data || []).map(r => [r.clave, r.valor]));
+  if (Array.isArray(c.cuentas) && c.cuentas.length) CUENTAS = c.cuentas; else await guardarCuentas();
+  if (c.pct && c.pct.diezmo != null) PCT = c.pct; else await guardarConfig('pct', PCT);
+  if (c.tasa && c.tasa.valor) TASA_HOY = c.tasa;
+}
+// Dólar de hoy (pesos por 1 USD), para ver en dólares lo que hay en pesos.
+let TASA_HOY = {valor:null, fecha:null, fuente:null};
+const guardarTasaHoy = () => guardarConfig('tasa', TASA_HOY);
+function pintarTasa(){
+  fTasa.value = TASA_HOY.valor ? fmtTasa(TASA_HOY.valor) : '';
+  tasaInfo.textContent = TASA_HOY.fecha ? `${TASA_HOY.fuente === 'manual' ? 'escrita a mano' : 'de internet'} el ${fmtFecha(TASA_HOY.fecha)}` : '';
+}
+function cambiarTasaHoy(){
+  const v = num(fTasa.value);
+  if (!(v > 0)){ toast('Escribe una tasa válida, ej: 3.950'); pintarTasa(); return; }
+  TASA_HOY = {valor:v, fecha:today(), fuente:'manual'}; guardarTasaHoy(); pintarTasa(); render();
+}
+async function actualizarTasa(avisar){
+  try{
+    const res = await fetch('https://open.er-api.com/v6/latest/USD');
+    const data = await res.json();
+    const v = data?.rates?.COP;
+    if (!(v > 0)) throw new Error('sin dato');
+    TASA_HOY = {valor:Math.round(v*100)/100, fecha:today(), fuente:'internet'}; guardarTasaHoy(); pintarTasa(); render();
+    if (avisar) toast('Dólar de hoy: ' + fmtTasa(TASA_HOY.valor) + ' pesos');
+  }catch(err){
+    if (avisar) toast('No se pudo buscar la tasa (¿sin internet?). Escríbela a mano.');
+  }
+}
+
+/* --- IndexedDB --- */
+const sinBlob = f => ({id:f.id, nombre:f.nombre, tipo:f.tipo, path:f.path});
+const nombreSeguro = s => String(s || 'archivo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_').slice(-80);
+async function dbAll(){
+  const out = [];
+  for (let desde = 0; ; desde += 1000){
+    const {data, error} = await sb.from('movimientos').select('data').order('creado').range(desde, desde + 999);
+    if (error) throw new Error('No se pudieron leer los movimientos: ' + error.message);
+    out.push(...data.map(r => r.data));
+    if (data.length < 1000) break;
+  }
+  return out;
+}
+// Guarda un movimiento. Los comprobantes nuevos se suben a Storage y en la fila solo queda su ruta.
+async function dbPut(it){
+  const previo = items.find(i => i.id === it.id);
+  const comps = [];
+  for (const f of it.comprobantes || []){
+    if (f.path){ comps.push(sinBlob(f)); continue; }
+    const path = `${it.id}/${f.id}-${nombreSeguro(f.nombre)}`;
+    const {error} = await sb.storage.from(BUCKET).upload(path, f.blob, {upsert:true, contentType: f.tipo || undefined});
+    if (error) throw new Error('No se pudo subir el comprobante ' + f.nombre + ': ' + error.message);
+    comps.push({id:f.id, nombre:f.nombre, tipo:f.tipo, path});
+  }
+  const data = {...it, comprobantes: comps};
+  const {error} = await sb.from('movimientos').upsert({id: it.id, tipo: it.tipo, fecha: it.fecha, mes: it.mes, data,
+    creado: it.creado || Date.now(), origen: it.origen || 'app', autor: it.autor || null, updated_at: new Date().toISOString()});
+  if (error) throw new Error('No se pudo guardar: ' + error.message);
+  const quitados = (previo?.comprobantes || []).filter(f => f.path && !comps.some(c => c.path === f.path)).map(f => f.path);
+  if (quitados.length) await sb.storage.from(BUCKET).remove(quitados);
+}
+async function dbDel(id){
+  const it = items.find(i => i.id === id);
+  const {error} = await sb.from('movimientos').delete().eq('id', id);
+  if (error) throw new Error('No se pudo borrar: ' + error.message);
+  const paths = (it?.comprobantes || []).map(f => f.path).filter(Boolean);
+  if (paths.length) await sb.storage.from(BUCKET).remove(paths);
+}
+async function blobDe(f){
+  if (f.blob) return f.blob;
+  const {data, error} = await sb.storage.from(BUCKET).download(f.path);
+  if (error) throw new Error('No se pudo bajar el comprobante: ' + error.message);
+  return data;
+}
+async function reload(){ items = await dbAll(); render(); }
+
+/* --- Utilidades --- */
+const r2 = n => Math.round(n*100)/100;
+const money = n => { const v = r2(n); return (v<0?'-':'') + '$' + Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2}); };
+const pesos = n => { const v = Math.round(n); return (v<0?'-':'') + '$' + Math.abs(v).toLocaleString('es-CO',{maximumFractionDigits:0}) + ' COP'; };
+const fmtM = (n, moneda) => moneda === 'COP' ? pesos(n) : money(n);
+const fmtTasa = t => t ? Number(t).toLocaleString('es-CO',{maximumFractionDigits:2}) : '';
+const cell = n => n ? money(n) : '<span class="dim">—</span>';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+const fmtFecha = f => { const [y,m,d] = f.split('-'); return `${d}/${m}/${y}`; };
+const nombreFondo = k => k === SIN_FONDO ? 'Sin fondo' : (FONDOS.find(f=>f.key===k)?.nombre || k);
+const cuentaDe = id => CUENTAS.find(c => c.id === id);
+const monedaDe = id => cuentaDe(id)?.moneda || 'USD';
+function cuentaLabel(id){
+  const c = cuentaDe(id);
+  if (!c) return id ? '<span class="tag warn">Cuenta borrada</span>' : '<span class="tag warn">Sin asignar</span>';
+  return esc(c.nombre) + (c.dueno !== 'compartido' ? ` <span class="small">· ${esc(DUENOS[c.dueno] || c.dueno)}</span>` : '');
+}
+const origenTag = i => i.origen === 'whatsapp' ? `<span class="tag acc" title="Registrado por la IA desde WhatsApp">📱 ${esc(i.autor || 'WhatsApp')}</span> ` : '';
+const cuentaTexto = id => { const c = cuentaDe(id); return c ? c.nombre + (c.dueno !== 'compartido' ? ' (' + (DUENOS[c.dueno] || c.dueno) + ')' : '') : ''; };
+// Avisos cuando un movimiento es anterior al saldo anotado de su cuenta (y por eso no lo cambia).
+function notaSaldo(id, i){
+  const c = cuentaDe(id);
+  return yaIncluido(c, i) ? `<div class="small" style="color:var(--warn)">No cambia el saldo: es anterior al saldo anotado el ${fmtFecha(c.saldoFecha)}</div>` : '';
+}
+function avisoSaldo(id, fecha){
+  const c = cuentaDe(id);
+  if (!c || !fecha || !yaIncluido(c, {fecha, creado: editing?.creado || Date.now()})) return '';
+  return `<div style="color:var(--warn);margin-top:6px">⚠️ Este movimiento es del ${fmtFecha(fecha)}, antes del saldo de ${esc(cuentaTexto(id))} que anotaste el ${fmtFecha(c.saldoFecha)}. Por eso <b>no cambiará el saldo</b> (se supone que ya estaba incluido). Si pasó después, corrige la fecha.</div>`;
+}
+function cuentaOptions(current, vacio = '— Elige la cuenta —'){
+  const grupos = Object.keys(DUENOS).map(d => {
+    const cs = CUENTAS.filter(c => c.dueno === d && (c.activa || c.id === current));
+    return cs.length ? `<optgroup label="${esc(DUENOS[d])}">${cs.map(c => `<option value="${c.id}">${esc(c.nombre)}${c.dueno !== 'compartido' ? ' · ' + esc(DUENOS[c.dueno] || c.dueno) : ''} (${c.moneda})</option>`).join('')}</optgroup>` : '';
+  }).join('');
+  return `<option value="">${vacio}</option>` + grupos;
+}
+function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(()=>toastEl.classList.remove('show'), 2400); }
+const toastEl = document.getElementById('toast');
+const show = (el, on) => el.classList.toggle('hidden', !on);
+
+/* --- Render --- */
+function render(){
+  const mes = fMes.value;
+  const r = resumen(items, mes);
+  const totalIn = r.ingresosRepartidos + r.ingresosDirectos + r.ingresosSinFondo + r.ingresosEnEspera;
+  cIn.textContent = money(totalIn);
+  const subIn = [];
+  if (r.ingresosDirectos || r.ingresosSinFondo || r.ingresosEnEspera || r.repartidoTraslados) subIn.push(`Repartidos ${money(r.ingresosRepartidos)}`);
+  if (r.ingresosDirectos) subIn.push(`directos a un fondo ${money(r.ingresosDirectos)}`);
+  if (r.ingresosSinFondo) subIn.push(`sin repartir ${money(r.ingresosSinFondo)}`);
+  if (r.ingresosEnEspera) subIn.push(`en espera (se reparte al transferir) ${money(r.ingresosEnEspera)}`);
+  if (r.repartidoTraslados) subIn.push(`repartido al transferir ${money(r.repartidoTraslados)}`);
+  cInSub.textContent = subIn.join(' · ');
+  // Dinero solo para control + lo que está en espera en cuentas tipo Payoneer.
+  const {saldo: sEsp} = saldos(items, CUENTAS, mes + '-31');
+  const espera = CUENTAS.filter(c => c.repartirAlSalir);
+  const esperaUSD = espera.reduce((s, c) => s + aUSD(sEsp[c.id], c.moneda, TASA_HOY.valor), 0);
+  const q = r.controlQueda;
+  controlCards.innerHTML = `
+    <div class="card"><div class="lbl">Entró sin repartir</div><div class="val pos">${money(r.controlEntra)}</div><div class="sub">Ingresos con “No repartir” este mes</div></div>
+    <div class="card"><div class="lbl">Salió sin fondo</div><div class="val neg">${money(r.controlSale)}</div><div class="sub">Egresos “Sin fondo” y sus comisiones</div></div>
+    <div class="card fondo ${q<0?'bad':'ok'}"><div class="lbl">Queda sin repartir</div><div class="val ${q<0?'neg':'pos'}">${money(q)}</div><div class="sub">Entró − salió, este mes</div></div>
+    ${espera.length ? `<div class="card"><div class="lbl">En espera para repartir (${espera.map(c => esc(c.nombre)).join(', ')})</div><div class="val">${money(esperaUSD)}</div>
+      <div class="sub">Entró este mes ${money(r.ingresosEnEspera)} · transferido y repartido ${money(r.repartidoTraslados)}</div></div>` : ''}`;
+
+  cOut.textContent = money(r.egresos);
+  cOutSub.textContent = [r.comisiones ? `incluye comisiones ${money(r.comisiones)}` : '', r.egresosSinFondo ? `sin fondo ${money(r.egresosSinFondo)}` : ''].filter(Boolean).join(' · ');
+  cDisp.textContent = money(r.disponibleSinDiezmo); cDisp.className = 'val ' + (r.disponibleSinDiezmo>=0?'pos':'neg');
+  cNo.textContent = r.sinComprobante;
+
+  fondoCards.innerHTML = FONDOS.map(f => { const d = r.disponible[f.key]; return `<div class="card fondo ${d<0?'bad':'ok'}"><div class="lbl">${f.nombre} disponible</div><div class="val ${d<0?'neg':'pos'}">${money(d)}</div><div class="sub">Asignado ${money(r.asignado[f.key])} · Gastado ${money(r.gastado[f.key])}</div></div>`; }).join('');
+
+  fondos.innerHTML = FONDOS.map(f => `<tr><td>${f.nombre}</td><td class="num">${PCT[f.key]}%</td>
+    <td class="num">${money(r.asignado[f.key])}</td><td class="num">${money(r.gastado[f.key])}</td>
+    <td class="num ${r.disponible[f.key]<0?'neg':'pos'}">${money(r.disponible[f.key])}</td></tr>`).join('');
+  const sum = o => FONDOS.reduce((s,f)=>s+o[f.key],0);
+  fondosFoot.innerHTML = `<tr><td>Total</td><td></td><td class="num">${money(sum(r.asignado))}</td><td class="num">${money(sum(r.gastado))}</td><td class="num">${money(sum(r.disponible))}</td></tr>`;
+
+  renderCuentas(mes);
+  renderTablas(mes);
+  renderPrestamos();
+  renderInversion(mes);
+
+  seedBox.innerHTML = '';
+}
+
+function renderCuentas(mes){
+  const hasta = mes + '-31';
+  const {saldo, sinCuenta} = saldos(items, CUENTAS, hasta);
+  hCuentas.textContent = `Saldo de cuentas al cierre de ${mes.slice(5)}/${mes.slice(0,4)}`;
+  const fc = fCuenta.value;
+  const tasa = TASA_HOY.valor;
+  const card = c => { const v = saldo[c.id];
+    const subs = [];
+    if (c.moneda === 'COP') subs.push(tasa > 0 ? `≈ <b>${money(v / tasa)}</b> USD` : 'Pon el dólar de hoy para ver los USD');
+    if (c.saldoFecha && hasta < c.saldoFecha) subs.push(`saldo anotado el ${fmtFecha(c.saldoFecha)}`);
+    if (c.repartirAlSalir && Math.abs(v) > 0.004) subs.push('sin repartir: se reparte al transferir');
+    return `<div class="card cuenta ${fc===c.id?'sel':''}" onclick="filtrarCuenta('${c.id}')">
+      <div class="lbl">${esc(c.nombre)}</div><div class="val ${v<0?'neg':''}">${fmtM(v, c.moneda)}</div>${subs.map(s=>`<div class="sub">${s}</div>`).join('')}</div>`; };
+  let html = '';
+  for (const d of Object.keys(DUENOS)){
+    const cs = CUENTAS.filter(c => c.dueno === d && (c.activa || Math.abs(saldo[c.id]) > 0.004));
+    if (cs.length) html += `<h4>${esc(DUENOS[d])}</h4><div class="cards cuentas">${cs.map(card).join('')}</div>`;
+  }
+  let usd = 0, cop = 0;
+  CUENTAS.forEach(c => { if (c.moneda === 'COP') cop += saldo[c.id]; else usd += saldo[c.id]; });
+  html += `<div class="totales"><span>Total en dólares: <b>${money(usd)}</b></span><span>Total en pesos: <b>${pesos(cop)}</b>${tasa > 0 ? ` (≈ ${money(cop / tasa)})` : ''}</span>`
+    + (tasa > 0 ? `<span>Todo junto en dólares: <b>${money(usd + cop / tasa)}</b> <span class="small">al dólar de ${fmtTasa(tasa)}</span></span>` : '') + `</div>`;
+  if (sinCuenta) html += `<div class="card warn" style="margin-top:10px"><b>${sinCuenta} movimiento${sinCuenta>1?'s':''} sin cuenta asignada.</b>
+      <span class="small">No cuentan en ningún saldo. Elige “Sin cuenta asignada” arriba en “Ver movimientos de” y edítalos para decir de qué cuenta salió o a cuál entró el dinero.</span></div>`;
+  cuentasBox.innerHTML = html;
+}
+
+function renderTablas(mes){
+  const fc = fCuenta.value;
+  const pasa = i => !fc ? true
+    : fc === '__sin' ? ((i.tipo === 'ingreso' || i.tipo === 'egreso') && !i.cuenta)
+    : (i.cuenta === fc || i.desde === fc || i.hacia === fc);
+  const delMes = items.filter(i => i.mes === mes && pasa(i)).sort((a,b) => a.fecha.localeCompare(b.fecha) || a.creado - b.creado);
+  const clip = i => i.comprobantes?.length ? `<span class="clip" onclick="view('${i.id}')">📎 Ver (${i.comprobantes.length})</span>` : '<span class="none">Falta</span>';
+  const abrir = {ingreso:'openIngreso', egreso:'openEgreso', traslado:'openTraslado'};
+  const acc = i => `<td class="num">${abrir[i.tipo] ? `<button class="btn sm" onclick="${abrir[i.tipo]}('${i.id}')">Editar</button> ` : ''}<button class="btn sm" onclick="del('${i.id}')">Borrar</button></td>`;
+  const vacio = (n, txt) => `<tr><td colspan="${n}" class="empty">${txt}${fc ? ' (con el filtro de cuenta)' : ''}.</td></tr>`;
+
+  const ins = delMes.filter(i=>i.tipo==='ingreso');
+  ingresos.innerHTML = ins.length ? ins.map(i => {
+    const monto = i.moneda === 'COP' ? `${pesos(i.montoOrig)}<div class="small">≈ ${money(i.monto)} a ${fmtTasa(i.tasa)}</div>` : money(i.monto);
+    const rep = i.modo === 'auto' ? '<span class="tag in">4 fondos</span>' : i.modo === SIN_FONDO ? '<span class="tag warn">Sin repartir</span>'
+      : i.modo === EN_ESPERA ? '<span class="tag acc">En espera: se reparte al transferir</span>' : `<span class="tag in">Todo a ${nombreFondo(i.modo)}</span>`;
+    const clase = i.clase === 'retorno' ? ' <span class="tag acc">Retorno de inversión</span>' : i.clase === 'prestamo' ? ' <span class="tag warn">Préstamo</span>' : '';
+    return `<tr><td>${fmtFecha(i.fecha)}</td><td>${cuentaLabel(i.cuenta)}${notaSaldo(i.cuenta, i)}</td><td>${origenTag(i)}${esc(i.nota)}</td><td class="num pos">${monto}</td><td>${rep}${clase}</td><td>${clip(i)}</td>${acc(i)}</tr>`;
+  }).join('') : vacio(7, 'No hay ingresos en este mes');
+
+  const outs = delMes.filter(i=>i.tipo==='egreso');
+  egresos.innerHTML = outs.length ? outs.map(i => {
+    const t = totalMontos(i.montos);
+    const tot = i.moneda === 'COP' ? `${pesos(totalMontos(i.montosOrig))}<div class="small">≈ ${money(t)} a ${fmtTasa(i.tasa)}</div>` : money(t);
+    return `<tr><td>${fmtFecha(i.fecha)}</td><td>${cuentaLabel(i.cuenta)}${notaSaldo(i.cuenta, i)}</td><td>${origenTag(i)}${esc(i.nota)}</td>
+      ${FONDOS.map(f=>`<td class="num">${cell(i.montos[f.key])}</td>`).join('')}<td class="num">${cell(i.montos[SIN_FONDO])}</td>
+      <td class="num neg">${tot}</td><td>${clip(i)}</td>${acc(i)}</tr>`; }).join('') : vacio(11, 'No hay egresos en este mes');
+
+  const trs = delMes.filter(i=>i.tipo==='traslado');
+  traslados.innerHTML = trs.length ? trs.map(i => `<tr><td>${fmtFecha(i.fecha)}</td><td>${cuentaLabel(i.desde)}</td><td>${cuentaLabel(i.hacia)}</td>
+      <td class="num">${fmtM(i.montoSale, i.monedaDesde)}</td><td class="num">${fmtM(i.montoEntra, i.monedaHacia)}</td>
+      <td class="num">${i.tasa ? fmtTasa(i.tasa) : '<span class="dim">—</span>'}</td>
+      <td class="num">${i.comision ? fmtM(i.comision, i.monedaDesde) + ` <span class="small">(${fmtTasa(i.pctComision ?? r2(i.comision / i.montoSale * 100))}%)</span><div class="small">de ${nombreFondo(i.comisionFondo)}</div>` : '<span class="dim">—</span>'}</td>
+      <td>${origenTag(i)}${esc(i.nota)}${i.asignacion ? `<div>${i.reparto === SIN_FONDO ? '<span class="tag warn">No se repartió</span>'
+        : `<span class="tag in">${i.reparto === 'auto' ? 'Repartido en 4 fondos' : 'Todo a ' + nombreFondo(i.reparto)}: ${money(i.montoRepartido)}</span>`}</div>` : ''}</td>
+      <td>${clip(i)}</td>${acc(i)}</tr>`).join('') : vacio(10, 'No hay traslados ni cambios en este mes');
+
+  const ajs = delMes.filter(i=>i.tipo==='ajuste');
+  ajustesBox.innerHTML = ajs.length ? `<h3>Ajustes por cuadre de cuenta</h3><div class="wrap"><table>
+      <thead><tr><th>Fecha</th><th>Cuenta</th><th class="num">Contado</th><th class="num">Diferencia</th><th>Nota</th><th></th></tr></thead><tbody>
+      ${ajs.map(i => { const m = monedaDe(i.cuenta); return `<tr><td>${fmtFecha(i.fecha)}</td><td>${cuentaLabel(i.cuenta)}</td><td class="num">${fmtM(i.contado, m)}</td>
+        <td class="num ${i.monto<0?'neg':'pos'}">${i.monto>0?'+':''}${fmtM(i.monto, m)}</td><td>${origenTag(i)}${esc(i.nota)}</td>${acc(i)}</tr>`; }).join('')}
+      </tbody></table></div>` : '';
+}
+
+function renderFiltro(){
+  const v = fCuenta.value;
+  fCuenta.innerHTML = cuentaOptions(v, 'Todas las cuentas') + '<option value="__sin">Sin cuenta asignada</option>';
+  fCuenta.value = v;
+}
+function filtrarCuenta(id){ fCuenta.value = fCuenta.value === id ? '' : id; render(); }
+function shiftMonth(d){ const [y,m] = fMes.value.split('-').map(Number); const t = new Date(y, m-1+d, 1); fMes.value = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; render(); }
+fMes.addEventListener('input', render);
+fCuenta.addEventListener('change', render);
+
+/* --- Comprobantes en formularios --- */
+let filesBox = null;
+function addFiles(input){
+  for (const f of input.files) pendingFiles.push({id:uid(), nombre:f.name, tipo:f.type, blob:f});
+  input.value=''; renderFiles();
+}
+function renderFiles(){
+  filesBox.innerHTML = pendingFiles.map((f,k)=>`<div class="file"><span>📎 ${esc(f.nombre)}</span><button type="button" class="btn sm" onclick="pendingFiles.splice(${k},1);renderFiles()">Quitar</button></div>`).join('');
+}
+function defaultFecha(){ const t = today(); return t.startsWith(fMes.value) ? t : fMes.value + '-01'; }
+const ultimaCuenta = () => { const c = localStorage.getItem('ultimaCuenta'); return cuentaDe(c)?.activa ? c : ''; };
+const recordarCuenta = id => localStorage.setItem('ultimaCuenta', id);
+const tasaUltima = () => TASA_HOY.valor ? fmtTasa(TASA_HOY.valor) : (localStorage.getItem('ultimaTasa') || '');
+const recordarTasa = t => { if (t > 0) localStorage.setItem('ultimaTasa', t); };
+
+/* --- Ingreso --- */
+iModo.innerHTML = '<option value="auto">Repartir entre los 4 fondos</option>' + FONDOS.map(f=>`<option value="${f.key}">Todo a ${f.nombre}</option>`).join('')
+  + `<option value="${SIN_FONDO}">No repartir (solo controlar el dinero)</option>`
+  + `<option value="${EN_ESPERA}">En espera: se reparte cuando lo pases a otra cuenta</option>`;
+const esEspera = id => !!cuentaDe(id)?.repartirAlSalir;
+function openIngreso(id){
+  editing = id ? items.find(i=>i.id===id) : null;
+  const it = editing || {fecha:defaultFecha(), mes:fMes.value, modo:'auto', cuenta:ultimaCuenta()};
+  dInT.textContent = editing ? 'Editar ingreso' : 'Nuevo ingreso';
+  iCuenta.innerHTML = cuentaOptions(it.cuenta); iCuenta.value = it.cuenta || '';
+  iFecha.value = it.fecha; iMes.value = it.mes; iModo.value = it.modo; iNota.value = it.nota || ''; iClase.value = it.clase || 'normal';
+  iMonto.value = it.montoOrig ?? it.monto ?? ''; iTasa.value = it.tasa || tasaUltima();
+  pendingFiles = (it.comprobantes||[]).slice(); filesBox = iFiles; renderFiles(); formIngreso(); dIn.showModal();
+}
+function pctIngreso(){ return editing?.tipo==='ingreso' && editing.pct ? editing.pct : PCT; }
+function formIngreso(){
+  const mon = monedaDe(iCuenta.value), cop = mon === 'COP';
+  iMontoL.textContent = cop ? 'Monto (pesos COP)' : 'Monto (USD)';
+  show(iTasaBox, cop);
+  // Cuentas como Payoneer: el ingreso queda en espera y se reparte al transferirlo a otra cuenta.
+  const espera = esEspera(iCuenta.value);
+  iModo.disabled = espera;
+  if (espera) iModo.value = EN_ESPERA; else if (iModo.value === EN_ESPERA) iModo.value = 'auto';
+  const m = num(iMonto.value), tasa = num(iTasa.value);
+  if (!m || isNaN(m)){ iPrev.textContent = 'Escribe el monto para ver cómo se reparte.'; return; }
+  if (cop && !(tasa > 0)){ iPrev.textContent = 'Escribe la tasa para convertir los pesos a dólares.'; return; }
+  const usd = aUSD(m, mon, tasa);
+  const conv = cop ? `${pesos(m)} ≈ <b>${money(usd)}</b>. ` : '';
+  if (iModo.value === SIN_FONDO){ iPrev.innerHTML = conv + 'Este dinero entra a la cuenta pero no se reparte en los fondos.'; return; }
+  if (iModo.value === EN_ESPERA){ iPrev.innerHTML = conv + `Este dinero se queda en ${esc(cuentaDe(iCuenta.value)?.nombre || 'la cuenta')} <b>sin repartir</b>. Se reparte en los 4 fondos cuando lo pases a otra cuenta (con “⇄ Traslado / Cambio”), sobre lo que llegue después de la comisión.`; return; }
+  const a = repartir(usd, iModo.value, pctIngreso());
+  iPrev.innerHTML = conv + FONDOS.map(f => `${f.nombre}: <b>${money(a[f.key])}</b>`).join(' · ');
+  iPrev.innerHTML += avisoSaldo(iCuenta.value, iFecha.value);
+}
+async function saveIngreso(e){
+  e.preventDefault();
+  const cuenta = iCuenta.value, moneda = monedaDe(cuenta);
+  const montoOrig = num(iMonto.value), tasa = moneda === 'COP' ? num(iTasa.value) : null;
+  if (!cuenta){ toast('Elige la cuenta'); return false; }
+  if (!(montoOrig > 0)){ toast('Escribe un monto válido'); return false; }
+  if (moneda === 'COP' && !(tasa > 0)){ toast('Escribe la tasa del día'); return false; }
+  const monto = aUSD(montoOrig, moneda, tasa), pct = pctIngreso();
+  await dbPut({id: editing?.id || uid(), creado: editing?.creado || Date.now(), tipo:'ingreso',
+    fecha:iFecha.value, mes:iMes.value, cuenta, moneda, montoOrig, tasa, monto, modo:iModo.value, pct:{...pct},
+    clase:iClase.value, asignacion:repartir(monto, iModo.value, pct), nota:iNota.value.trim(), comprobantes:pendingFiles});
+  recordarCuenta(cuenta); recordarTasa(tasa);
+  dIn.close(); fMes.value = iMes.value; await reload(); toast('Ingreso guardado'); return false;
+}
+
+/* --- Egreso --- */
+const KEYS_EGRESO = [...FONDOS.map(f=>f.key), SIN_FONDO];
+eMontos.innerHTML = KEYS_EGRESO.map(k=>`<label>${nombreFondo(k)}<input id="em_${k}" inputmode="decimal" placeholder="0" oninput="formEgreso()"></label>`).join('');
+function openEgreso(id){
+  editing = id ? items.find(i=>i.id===id) : null;
+  const it = editing || {fecha:defaultFecha(), mes:fMes.value, montos:{}, cuenta:ultimaCuenta()};
+  dOutT.textContent = editing ? 'Editar egreso' : 'Nuevo egreso';
+  eCuenta.innerHTML = cuentaOptions(it.cuenta); eCuenta.value = it.cuenta || '';
+  eFecha.value = it.fecha; eMes.value = it.mes; eNota.value = it.nota || ''; eTasa.value = it.tasa || tasaUltima();
+  const m = it.montosOrig || it.montos;
+  KEYS_EGRESO.forEach(k => document.getElementById('em_'+k).value = m[k] || '');
+  const ps = items.filter(i => i.tipo === 'prestamo' && (i.id === it.prestamoId || !estadoPrestamo(i, items, today()).liquidado));
+  ePrestamo.innerHTML = '<option value="">No</option>' + ps.map(p => `<option value="${p.id}">${esc(p.entidad)} — ${money(p.monto)} del ${fmtFecha(p.fecha)}</option>`).join('');
+  ePrestamo.value = it.prestamoId || ''; eLiq.checked = !!it.liquida;
+  pendingFiles = (it.comprobantes||[]).slice(); filesBox = eFiles; renderFiles(); formEgreso(); dOut.showModal();
+}
+function formEgreso(){
+  const p = items.find(i => i.id === ePrestamo.value);
+  show(eLiqBox, !!p);
+  if (p){
+    const st = estadoPrestamo(p, items.filter(i => i.id !== editing?.id), today());
+    ePrHint.innerHTML = st.proxima ? `Próxima cuota: <b>${st.proxima.n} de ${p.cuotas}</b>, ${money(p.valorCuota)}, vence el ${fmtFecha(st.proxima.fecha)}. Falta por pagar ${money(st.falta)}.`
+      + (p.liquidarHoy ? ` Para pagarlo todo: ${money(p.liquidarHoy)} (valor del ${fmtFecha(p.liquidarFecha)}).` : '') : 'Este préstamo ya está pagado.';
+  } else ePrHint.textContent = '';
+  const mon = monedaDe(eCuenta.value), cop = mon === 'COP';
+  show(eTasaBox, cop);
+  eMontosL.textContent = `¿De qué fondo sale? (en ${cop ? 'pesos COP' : 'dólares'}) Puedes repartir un mismo egreso entre varios fondos. Usa “Sin fondo” para gastos de dinero que no se repartió.`;
+  let t = 0; KEYS_EGRESO.forEach(k => { const v = num(document.getElementById('em_'+k).value); if (v > 0) t += v; });
+  const tasa = num(eTasa.value);
+  ePrev.innerHTML = !t ? 'Escribe cuánto sale de cada fondo.'
+    : cop ? (tasa > 0 ? `Total: <b>${pesos(t)}</b> ≈ <b>${money(aUSD(t,'COP',tasa))}</b>` : `Total: <b>${pesos(t)}</b>. Escribe la tasa para convertirlo a dólares.`)
+    : `Total: <b>${money(t)}</b>`;
+  if (eCuenta.value && t > 0){   // cuánto queda en la cuenta después de este egreso
+    const sAhora = saldos(items.filter(i => i.id !== editing?.id), CUENTAS, eFecha.value).saldo[eCuenta.value] || 0;
+    ePrev.innerHTML += `<br>En ${esc(cuentaTexto(eCuenta.value))} hay ${fmtM(sAhora, mon)}; después de este egreso quedan <b>${fmtM(sAhora - t, mon)}</b>.`;
+  }
+  ePrev.innerHTML += avisoSaldo(eCuenta.value, eFecha.value);
+}
+async function saveEgreso(e){
+  e.preventDefault();
+  const cuenta = eCuenta.value, moneda = monedaDe(cuenta), tasa = moneda === 'COP' ? num(eTasa.value) : null;
+  if (!cuenta){ toast('Elige la cuenta'); return false; }
+  if (moneda === 'COP' && !(tasa > 0)){ toast('Escribe la tasa del día'); return false; }
+  const montosOrig = {}, montos = {}; let total = 0;
+  for (const k of KEYS_EGRESO){
+    const v = num(document.getElementById('em_'+k).value);
+    if (isNaN(v) || v<0){ toast('Revisa el monto de ' + nombreFondo(k)); return false; }
+    montosOrig[k] = v; montos[k] = aUSD(v, moneda, tasa); total += v;
+  }
+  if (!total){ toast('Escribe al menos un monto'); return false; }
+  const it = {id: editing?.id || uid(), creado: editing?.creado || Date.now(), tipo:'egreso',
+    fecha:eFecha.value, mes:eMes.value, cuenta, moneda, tasa, montos, nota:eNota.value.trim(), comprobantes:pendingFiles};
+  if (ePrestamo.value){ it.prestamoId = ePrestamo.value; if (eLiq.checked) it.liquida = true; }
+  if (moneda === 'COP') it.montosOrig = montosOrig;
+  await dbPut(it);
+  recordarCuenta(cuenta); recordarTasa(tasa);
+  dOut.close(); fMes.value = eMes.value; await reload(); toast('Egreso guardado'); return false;
+}
+
+/* --- Traslado / cambio --- */
+tComFondo.innerHTML = FONDOS.map(f=>`<option value="${f.key}">${f.nombre}</option>`).join('') + `<option value="${SIN_FONDO}">Ningún fondo</option>`;
+tRep.innerHTML = '<option value="auto">Repartir entre los 4 fondos</option>' + FONDOS.map(f=>`<option value="${f.key}">Todo a ${f.nombre}</option>`).join('')
+  + `<option value="${SIN_FONDO}">No repartir</option>`;
+// ¿Este traslado saca dinero en espera (Payoneer) hacia una cuenta normal? Entonces se reparte lo que llega.
+const trasladoReparte = (desde, hacia) => esEspera(desde) && !!cuentaDe(hacia) && !esEspera(hacia);
+let entraTocado = false, comTocado = false, pctTocado = false;
+function openTraslado(id){
+  editing = id ? items.find(i=>i.id===id) : null;
+  const it = editing || {fecha:defaultFecha(), mes:fMes.value, desde:ultimaCuenta(), hacia:'', comisionFondo:'compromiso'};
+  dTrT.textContent = editing ? 'Editar traslado / cambio' : 'Nuevo traslado / cambio';
+  tDesde.innerHTML = cuentaOptions(it.desde); tDesde.value = it.desde || '';
+  tHacia.innerHTML = cuentaOptions(it.hacia); tHacia.value = it.hacia || '';
+  tFecha.value = it.fecha; tMes.value = it.mes; tNota.value = it.nota || '';
+  tSale.value = it.montoSale ?? ''; tEntra.value = it.montoEntra ?? ''; tCom.value = it.comision || '';
+  tTasa.value = it.tasa || tasaUltima(); tComFondo.value = it.comisionFondo || 'compromiso'; tRep.value = it.reparto || 'auto';
+  entraTocado = !!editing;
+  // Al editar se respeta lo guardado: el % que escribiste, o si no, la comisión en dinero.
+  pctTocado = !!editing && it.pctComision != null; comTocado = !!editing && !pctTocado;
+  tPct.value = it.pctComision != null ? fmtTasa(it.pctComision) : '';
+  pendingFiles = (it.comprobantes||[]).slice(); filesBox = tFiles; renderFiles(); formTraslado(); dTr.showModal();
+}
+function formTraslado(origen){
+  if (origen === 'entra') entraTocado = true;
+  if (origen === 'com'){ comTocado = tCom.value.trim() !== ''; pctTocado = false; }
+  if (origen === 'pct'){ pctTocado = tPct.value.trim() !== ''; comTocado = false; }
+  const md = monedaDe(tDesde.value), mh = monedaDe(tHacia.value);
+  const cruce = md !== mh, hayCop = md === 'COP' || mh === 'COP';
+  tSaleL.textContent = `Monto que sale (${md})`; tEntraL.textContent = `Monto que llega (${mh})`;
+  tComL.textContent = `Comisión, aparte del monto que sale (${md})`;
+  const sale = num(tSale.value);
+  // Comisión automática según el % de la cuenta (envío o cajero), salvo que la escribas a mano.
+  const cd = cuentaDe(tDesde.value), ch = cuentaDe(tHacia.value);
+  const pctCuenta = pctComision(cd, ch), esCajero = ch?.dueno === 'compartido';
+  // El % que escribes en el traslado manda; si no escribes nada, se usa el % anotado en la cuenta.
+  const pct = pctTocado ? (num(tPct.value) || 0) : pctCuenta;
+  if (!comTocado) tCom.value = pct > 0 && sale > 0 ? String(r2(sale * pct / 100)) : '';
+  const com = num(tCom.value);
+  if (comTocado) tPct.value = sale > 0 && com > 0 ? fmtTasa(r2(com / sale * 100)) : '';
+  else if (!pctTocado) tPct.value = pctCuenta > 0 ? fmtTasa(pctCuenta) : '';
+  if (!cruce && !entraTocado) tEntra.value = tSale.value;   // misma moneda: llega lo mismo que sale, salvo que lo cambies
+  const entra = num(tEntra.value);
+  const reparte = trasladoReparte(tDesde.value, tHacia.value);
+  show(tRepBox, reparte); show(tComFondoBox, !reparte);
+  // La tasa solo hace falta si hay pesos: en un cambio se calcula sola; de pesos a pesos se usa para la comisión.
+  show(tTasaBox, hayCop && (cruce || com > 0 || reparte));
+  tTasa.readOnly = cruce;
+  if (cruce && sale > 0 && entra > 0) tTasa.value = fmtTasa(md === 'COP' ? sale / entra : entra / sale);
+  tTasaL.textContent = cruce ? 'Tasa del cambio (se calcula sola: pesos por 1 dólar)' : 'Tasa (pesos por 1 dólar), para pasar la comisión a dólares';
+  const p = [];
+  if (com > 0 && sale > 0) p.push(`Comisión: <b>${fmtM(com, md)}</b> = <b>${fmtTasa(r2(com / sale * 100))}%</b> de lo que sale.`);
+  else if (cd && ch && cd.id !== ch.id && !pctTocado) p.push(`Escribe el % que te cobraron (o la comisión en dinero) si hubo cobro.`);
+  if (tDesde.value && tDesde.value === tHacia.value) p.push('<b>La cuenta de salida y la de llegada son la misma.</b>');
+  if (sale > 0) p.push(`Sale de ${esc(cuentaTexto(tDesde.value) || '…')}: <b>${fmtM(sale + (com>0?com:0), md)}</b>${com>0 ? ` (incluye comisión ${fmtM(com, md)})` : ''}`);
+  if (entra > 0) p.push(`Llega a ${esc(cuentaTexto(tHacia.value) || '…')}: <b>${fmtM(entra, mh)}</b>`);
+  if (reparte && entra > 0){
+    const usd = aUSD(entra, mh, num(tTasa.value));
+    if (tRep.value === SIN_FONDO) p.push('Lo que llega <b>no se reparte</b> en los fondos.');
+    else if (mh === 'COP' && !(num(tTasa.value) > 0)) p.push('Escribe la tasa para repartir lo que llega.');
+    else p.push(`Se reparte lo que llega (${money(usd)}): ` + FONDOS.map(f => `${f.nombre} <b>${money(repartir(usd, tRep.value, editing?.pct || PCT)[f.key])}</b>`).join(' · ')
+      + (com > 0 ? '. La comisión no se descuenta de ningún fondo, porque se reparte solo lo que llegó.' : ''));
+  }
+  if (!cruce && sale > 0 && entra > 0 && Math.abs(sale - entra) > 0.004) p.push(`Ojo: sale ${fmtM(sale, md)} y llega ${fmtM(entra, mh)}. Si la diferencia es un cobro, escríbela como comisión.`);
+  tPrev.innerHTML = p.join('<br>') || 'Elige las cuentas y escribe los montos.';
+  tPrev.innerHTML += avisoSaldo(tDesde.value, tFecha.value) + (tHacia.value !== tDesde.value ? avisoSaldo(tHacia.value, tFecha.value) : '');
+}
+async function saveTraslado(e){
+  e.preventDefault();
+  const desde = tDesde.value, hacia = tHacia.value;
+  if (!desde || !hacia){ toast('Elige de qué cuenta sale y a cuál llega'); return false; }
+  if (desde === hacia){ toast('La cuenta de salida y la de llegada deben ser distintas'); return false; }
+  const monedaDesde = monedaDe(desde), monedaHacia = monedaDe(hacia);
+  const montoSale = num(tSale.value), montoEntra = num(tEntra.value), comision = num(tCom.value) || 0;
+  if (!(montoSale > 0) || !(montoEntra > 0)){ toast('Escribe el monto que sale y el que llega'); return false; }
+  if (isNaN(comision) || comision < 0){ toast('Revisa la comisión'); return false; }
+  let tasa = null;
+  if (monedaDesde !== monedaHacia) tasa = monedaDesde === 'COP' ? montoSale / montoEntra : montoEntra / montoSale;
+  else if (monedaDesde === 'COP' && comision > 0){ tasa = num(tTasa.value); if (!(tasa > 0)){ toast('Escribe la tasa para la comisión'); return false; } }
+  const it = {id: editing?.id || uid(), creado: editing?.creado || Date.now(), tipo:'traslado',
+    fecha:tFecha.value, mes:tMes.value, desde, hacia, monedaDesde, monedaHacia, montoSale, montoEntra, tasa,
+    comision, comisionFondo:tComFondo.value, nota:tNota.value.trim(), comprobantes:pendingFiles};
+  if (pctTocado && comision > 0) it.pctComision = num(tPct.value);
+  if (trasladoReparte(desde, hacia)){
+    if (monedaHacia === 'COP' && !(tasa > 0)){ tasa = num(tTasa.value); if (!(tasa > 0)){ toast('Escribe la tasa para repartir lo que llega'); return false; } it.tasa = tasa; }
+    const pct = editing?.pct || PCT;
+    it.reparto = tRep.value; it.pct = {...pct};
+    it.montoRepartido = aUSD(montoEntra, monedaHacia, tasa);
+    it.asignacion = repartir(it.montoRepartido, it.reparto, pct);
+    it.comisionFondo = SIN_FONDO;   // se reparte solo lo que llegó: la comisión no sale de ningún fondo
+  }
+  await dbPut(it);
+  recordarCuenta(desde); recordarTasa(tasa);
+  dTr.close(); fMes.value = tMes.value; await reload(); toast('Traslado guardado'); return false;
+}
+
+/* --- Cuadrar cuenta --- */
+let arqueoApp = 0;
+function openArqueo(){
+  aCuenta.innerHTML = cuentaOptions(''); aCuenta.value = fCuenta.value && fCuenta.value !== '__sin' ? fCuenta.value : (cuentaDe('efectivo-cop') ? 'efectivo-cop' : '');
+  aFecha.value = today(); aReal.value = ''; aNota.value = '';
+  formArqueo(); dArq.showModal();
+}
+function formArqueo(){
+  const id = aCuenta.value, m = monedaDe(id);
+  aRealL.textContent = `Lo que hay de verdad (${m})`;
+  if (!id){ aApp.value = ''; aPrev.textContent = 'Elige la cuenta.'; return; }
+  arqueoApp = saldos(items, CUENTAS, aFecha.value).saldo[id] || 0;
+  aApp.value = fmtM(arqueoApp, m);
+  const real = num(aReal.value);
+  if (aReal.value.trim() === '' || isNaN(real)){ aPrev.textContent = 'Escribe cuánto hay de verdad.'; return; }
+  const d = real - arqueoApp;
+  aPrev.innerHTML = Math.abs(d) < 0.005 ? '<b class="pos">¡Cuadra perfecto!</b> No hace falta ajuste.'
+    : `Diferencia: <b class="${d<0?'neg':'pos'}">${d>0?'+':''}${fmtM(d, m)}</b> — ${d<0 ? 'falta dinero (algún gasto sin anotar)' : 'sobra dinero (algún ingreso sin anotar)'}. Al guardar se registra un ajuste por esa diferencia.`;
+}
+async function saveArqueo(e){
+  e.preventDefault();
+  formArqueo();
+  const id = aCuenta.value, real = num(aReal.value);
+  if (!id || isNaN(real)){ toast('Elige la cuenta y escribe el monto'); return false; }
+  const d = real - arqueoApp;
+  if (Math.abs(d) < 0.005){ dArq.close(); toast('La cuenta cuadra perfecto'); return false; }
+  await dbPut({id:uid(), creado:Date.now(), tipo:'ajuste', fecha:aFecha.value, mes:aFecha.value.slice(0,7), cuenta:id,
+    monto:d, contado:real, nota:aNota.value.trim(), comprobantes:[]});
+  dArq.close(); fMes.value = aFecha.value.slice(0,7); await reload(); toast('Ajuste guardado: la cuenta ya cuadra'); return false;
+}
+
+/* --- Cuentas --- */
+let cuentasEdit = [];
+function openCuentas(){ cuentasEdit = CUENTAS.map(c => ({...c})); renderCuentasRows(); dCuentas.showModal(); }
+const cuentaUsada = id => items.some(i => i.cuenta === id || i.desde === id || i.hacia === id);
+function renderCuentasRows(){
+  cuentasRows.innerHTML = cuentasEdit.map((c,k) => `<tr>
+    <td><input value="${esc(c.nombre)}" onchange="cuentasEdit[${k}].nombre=this.value"></td>
+    <td><select onchange="cuentasEdit[${k}].dueno=this.value">${Object.entries(DUENOS).map(([v,n])=>`<option value="${v}" ${c.dueno===v?'selected':''}>${esc(n)}</option>`).join('')}</select></td>
+    <td><select ${cuentaUsada(c.id)?'disabled title="Ya tiene movimientos"':''} onchange="cuentasEdit[${k}].moneda=this.value"><option ${c.moneda==='USD'?'selected':''}>USD</option><option ${c.moneda==='COP'?'selected':''}>COP</option></select></td>
+    <td><input class="num" inputmode="decimal" style="min-width:110px" value="${c.saldoInicial ? fmtTasa(c.saldoInicial) : ''}" placeholder="0" onchange="cambiarSaldo(${k}, this.value)"></td>
+    <td><input type="date" id="sf_${k}" value="${c.saldoFecha||''}" onchange="cuentasEdit[${k}].saldoFecha=this.value;cuentasEdit[${k}].saldoMarca=Date.now()"></td>
+    <td><input class="num" inputmode="decimal" style="width:70px" value="${c.pctEnvio ? fmtTasa(c.pctEnvio) : ''}" placeholder="0" onchange="cuentasEdit[${k}].pctEnvio=num(this.value)||0"></td>
+    <td><input class="num" inputmode="decimal" style="width:70px" value="${c.pctCajero ? fmtTasa(c.pctCajero) : ''}" placeholder="0" onchange="cuentasEdit[${k}].pctCajero=num(this.value)||0"></td>
+    <td style="text-align:center"><input type="checkbox" ${c.repartirAlSalir?'checked':''} onchange="cuentasEdit[${k}].repartirAlSalir=this.checked"></td>
+    <td style="text-align:center"><input type="checkbox" ${c.activa?'checked':''} onchange="cuentasEdit[${k}].activa=this.checked"></td>
+    <td>${cuentaUsada(c.id) ? '' : `<button type="button" class="btn sm" onclick="cuentasEdit.splice(${k},1);renderCuentasRows()">Borrar</button>`}</td></tr>`).join('');
+}
+function cambiarSaldo(k, v){
+  const c = cuentasEdit[k]; c.saldoInicial = num(v) || 0; c.saldoFecha = today(); c.saldoMarca = Date.now();
+  document.getElementById('sf_'+k).value = c.saldoFecha;
+}
+function addCuentaRow(){ cuentasEdit.push({id:'c-'+uid(), nombre:'', dueno:'yo', moneda:'USD', saldoInicial:0, activa:true}); renderCuentasRows(); }
+function saveCuentas(e){
+  e.preventDefault();
+  if (cuentasEdit.some(c => !c.nombre.trim())){ toast('Toda cuenta necesita nombre'); return false; }
+  CUENTAS = cuentasEdit.map(c => ({...c, nombre:c.nombre.trim()})); guardarCuentas();
+  dCuentas.close(); renderFiltro(); render(); toast('Cuentas guardadas'); return false;
+}
+
+/* --- Análisis de inversión --- */
+function renderInversion(mes){
+  const a = analisisInversion(items);
+  const esteMes = a.meses.find(x => x.mes === mes) || {invertido:0, retornos:0, diferencia:0};
+  const nm = k => `${k.slice(5)}/${k.slice(0,4)}`;
+  const res = d => d >= 0 ? `<b class="pos">+${money(d)}</b>` : `<b class="neg">${money(d)}</b>`;
+  const veredicto = !a.invertido && !a.retornos ? 'Todavía no hay inversiones ni retornos registrados.'
+    : a.diferencia >= 0 ? `✅ <b>La inversión ya dio retorno:</b> por cada /* --- Préstamos --- */ invertido han vuelto ${money(a.retornos / (a.invertido || 1))}. Ganancia: <b class="pos">${money(a.diferencia)}</b>.`
+    : `⏳ <b>Todavía no se ha recuperado lo invertido:</b> ha vuelto el <b>${fmtTasa(r2(a.recuperado))}%</b>. Faltan <b class="neg">${money(-a.diferencia)}</b> para recuperarlo.`;
+  const pct = Math.max(0, Math.min(100, a.recuperado));
+  inversionBox.innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="lbl">Invertido (desde el inicio)</div><div class="val neg">${money(a.invertido)}</div><div class="sub">Este mes: ${money(esteMes.invertido)}</div></div>
+      <div class="card"><div class="lbl">Retornos (desde el inicio)</div><div class="val pos">${money(a.retornos)}</div><div class="sub">Este mes: ${money(esteMes.retornos)}</div></div>
+      <div class="card fondo ${a.diferencia<0?'bad':'ok'}"><div class="lbl">Resultado: retornos − invertido</div><div class="val ${a.diferencia<0?'neg':'pos'}">${a.diferencia>=0?'+':''}${money(a.diferencia)}</div><div class="sub">Este mes: ${esteMes.diferencia>=0?'+':''}${money(esteMes.diferencia)}</div></div>
+      <div class="card"><div class="lbl">Recuperado de lo invertido</div><div class="val">${fmtTasa(r2(a.recuperado))}%</div>
+        <div style="background:#eef0f3;border-radius:99px;height:8px;margin-top:8px;overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--in)"></div></div></div>
+    </div>
+    <div class="preview">${veredicto}</div>
+    ${a.meses.length ? `<div class="wrap" style="margin-top:10px"><table><thead><tr><th>Mes</th><th class="num">Invertido</th><th class="num">Retornos</th><th class="num">Diferencia del mes</th><th class="num">Acumulado</th></tr></thead><tbody>
+      ${a.meses.map(x => `<tr${x.mes===mes?' style="background:var(--acc-bg)"':''}><td>${nm(x.mes)}</td><td class="num">${money(x.invertido)}</td><td class="num">${money(x.retornos)}</td><td class="num">${res(x.diferencia)}</td><td class="num">${res(x.acDiferencia)}</td></tr>`).join('')}
+    </tbody></table></div>` : ''}
+    <div class="small" style="margin-top:6px">Para que cuente, marca cada ingreso que viene de una inversión como “Retorno de una inversión” (en + Ingreso → “¿Qué tipo de ingreso es?”).</div>`;
+}
+
+/* --- Préstamos --- */
+function openPrestamo(id){
+  editing = id ? items.find(i=>i.id===id) : null;
+  const it = editing || {entidad:'UglyCash', fecha:today(), cuotas:4};
+  dPrT.textContent = editing ? 'Editar préstamo' : 'Nuevo préstamo';
+  prEntidad.value = it.entidad || ''; prCuenta.innerHTML = cuentaOptions(it.cuenta, '— Sin indicar —'); prCuenta.value = it.cuenta || '';
+  prFecha.value = it.fecha; prMonto.value = it.monto ?? ''; prCom.value = it.comision || '';
+  prCuotas.value = it.cuotas ?? ''; prTotal.value = it.totalPagar ?? ''; prPrimera.value = it.primeraCuota || addMeses(it.fecha, 1);
+  prLiq.value = it.liquidarHoy || ''; prLiqFecha.value = it.liquidarFecha || today(); prNota.value = it.nota || '';
+  pendingFiles = (it.comprobantes||[]).slice(); filesBox = prFiles; renderFiles(); formPrestamo(); dPr.showModal();
+}
+function formPrestamo(origen){
+  if (origen === 'fecha' && prFecha.value) prPrimera.value = addMeses(prFecha.value, 1);
+  const monto = num(prMonto.value), n = parseInt(prCuotas.value, 10), total = num(prTotal.value), liq = num(prLiq.value);
+  const p = [];
+  if (n > 0 && total > 0) p.push(`${n} cuotas de <b>${money(total / n)}</b>, el día ${prPrimera.value.slice(8)} de cada mes, desde el ${prPrimera.value ? fmtFecha(prPrimera.value) : '…'}.`);
+  if (monto > 0 && total > 0) p.push(`Pagando en cuotas, el préstamo cuesta <b>${money(total - monto)}</b> más de lo prestado.`);
+  if (liq > 0 && total > 0) p.push(`Si lo pagas todo de una vez: ${money(liq)} → <b>te ahorras ${money(total - liq)}</b>.`);
+  prPrev.innerHTML = p.join('<br>') || 'Escribe el monto, las cuotas y el total a pagar.';
+}
+async function savePrestamo(e){
+  e.preventDefault();
+  const monto = num(prMonto.value), cuotas = parseInt(prCuotas.value, 10), totalPagar = num(prTotal.value);
+  if (!(monto > 0) || !(cuotas > 0) || !(totalPagar > 0)){ toast('Revisa el monto, las cuotas y el total'); return false; }
+  const liq = num(prLiq.value);
+  await dbPut({id: editing?.id || uid(), creado: editing?.creado || Date.now(), tipo:'prestamo',
+    entidad:prEntidad.value.trim(), cuenta:prCuenta.value, fecha:prFecha.value, mes:prFecha.value.slice(0,7),
+    monto, comision:num(prCom.value) || 0, cuotas, totalPagar, valorCuota: r2(totalPagar / cuotas), primeraCuota:prPrimera.value,
+    liquidarHoy: liq > 0 ? liq : null, liquidarFecha: liq > 0 ? prLiqFecha.value : null, nota:prNota.value.trim(), comprobantes:pendingFiles});
+  dPr.close(); await reload(); toast('Préstamo guardado'); return false;
+}
+// Abre un egreso ya ligado al préstamo: cuota o pago total.
+function pagarPrestamo(id, todo){
+  const p = items.find(i=>i.id===id), st = estadoPrestamo(p, items, today());
+  openEgreso();
+  ePrestamo.value = id; eLiq.checked = !!todo;
+  eNota.value = todo ? `Pago total préstamo ${p.entidad}` : `Cuota ${st.proxima?.n || ''} de ${p.cuotas} préstamo ${p.entidad}`;
+  formEgreso();
+}
+function renderPrestamos(){
+  const ps = items.filter(i => i.tipo === 'prestamo').sort((a,b) => a.fecha.localeCompare(b.fecha));
+  if (!ps.length){ prestamosBox.innerHTML = '<div class="small">No hay préstamos. Usa “+ Préstamo” para anotar uno.</div>'; return; }
+  const hoy = today();
+  let deuda = 0;
+  const html = ps.map(p => {
+    const st = estadoPrestamo(p, items, hoy); deuda += st.falta;
+    const estado = st.liquidado ? '<span class="tag in">Pagado</span>' : st.vencidas ? `<span class="tag out">${st.vencidas} cuota${st.vencidas>1?'s':''} vencida${st.vencidas>1?'s':''}</span>` : '<span class="tag acc">Al día</span>';
+    let prox = '—';
+    if (st.proxima){ const d = diasEntre(hoy, st.proxima.fecha);
+      prox = `${fmtFecha(st.proxima.fecha)}<div class="small">${money(p.valorCuota)} · ${d > 0 ? `faltan ${d} día${d>1?'s':''}` : d === 0 ? '<b class="neg">vence hoy</b>' : `<b class="neg">vencida hace ${-d} día${d<-1?'s':''}</b>`}</div>`; }
+    const ahorro = !st.liquidado && p.liquidarHoy && st.pagos.length ? `<div class="small" style="margin:6px 0">Ya hiciste pagos: el valor para pagarlo todo de una vez (${money(p.liquidarHoy)} del ${fmtFecha(p.liquidarFecha)}) ya no sirve. Míralo de nuevo en ${esc(p.entidad)} y actualízalo con “Editar”.</div>` : !st.liquidado && p.liquidarHoy && st.falta > p.liquidarHoy ? `<div class="ahorro">Si lo pagas todo de una vez: <b>${money(p.liquidarHoy)}</b> (valor del ${fmtFecha(p.liquidarFecha)}). En cuotas te falta pagar ${money(st.falta)}: <b>te ahorrarías ${money(st.falta - p.liquidarHoy)}</b>. Ese valor cambia con los días: actualízalo con “Editar” cuando lo mires en ${esc(p.entidad)}.</div>` : '';
+    return `<div class="card prest">
+      <div class="tit"><div><b>${esc(p.entidad)}</b> — préstamo de ${money(p.monto)} del ${fmtFecha(p.fecha)} ${estado}</div>
+        <div class="row">${st.liquidado ? '' : `<button class="btn sm out" onclick="pagarPrestamo('${p.id}')">Pagar cuota</button> <button class="btn sm" onclick="pagarPrestamo('${p.id}', true)">Pagar todo</button>`}
+          ${p.comprobantes?.length ? `<span class="clip" onclick="view('${p.id}')">📎 Ver (${p.comprobantes.length})</span>` : ''}
+          <button class="btn sm" onclick="openPrestamo('${p.id}')">Editar</button> <button class="btn sm" onclick="del('${p.id}')">Borrar</button></div></div>
+      <div class="small">${p.cuotas} cuotas de ${money(p.valorCuota)} · total en cuotas ${money(p.totalPagar)} (cuesta ${money(p.totalPagar - p.monto)} más que lo prestado)${p.comision ? ` · comisión al recibirlo ${money(p.comision)}` : ''}${p.cuenta ? ' · llegó a ' + esc(cuentaTexto(p.cuenta)) : ''}${p.nota ? ' · ' + esc(p.nota) : ''}</div>
+      <div class="stats">
+        <div>Pagado<b>${money(st.pagado)}</b>${st.cuotasPagadas} de ${p.cuotas} cuotas</div>
+        <div>Falta por pagar<b class="${st.falta ? 'neg' : 'pos'}">${money(st.falta)}</b>si pagas en cuotas</div>
+        <div>Próxima cuota<b>${prox}</b></div>
+      </div>
+      ${ahorro}
+      <div class="wrap"><table><thead><tr><th>Cuota</th><th>Fecha</th><th class="num">Valor</th><th>Estado</th></tr></thead><tbody>
+        ${st.calendario.map(c => `<tr><td>${c.n} de ${p.cuotas}</td><td>${fmtFecha(c.fecha)}</td><td class="num">${money(c.valor)}</td>
+          <td>${c.pagada ? '<span class="tag in">Pagada</span>' : c.fecha < hoy ? '<span class="tag out">Vencida</span>' : '<span class="tag warn">Pendiente</span>'}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${st.pagos.length ? `<div class="small" style="margin-top:6px">Pagos: ${st.pagos.map(i => `${fmtFecha(i.fecha)} ${money(totalMontos(i.montos))}`).join(' · ')}</div>` : ''}
+    </div>`;
+  }).join('');
+  prestamosBox.innerHTML = `<div class="totales"><span>Total que falta por pagar en préstamos: <b class="${deuda ? 'neg' : 'pos'}">${money(deuda)}</b></span></div>` + html;
+}
+
+async function del(id){
+  const it = items.find(i=>i.id===id);
+  const nombre = {ingreso:'ingreso', egreso:'egreso', traslado:'traslado', ajuste:'ajuste', prestamo:'préstamo'}[it.tipo];
+  if (!confirm(`¿Borrar este ${nombre} del ${fmtFecha(it.fecha)}${it.nota?' ('+it.nota+')':''}?`)) return;
+  await dbDel(id); await reload(); toast('Borrado');
+}
+
+/* --- Porcentajes --- */
+cfgFields.innerHTML = FONDOS.map(f=>`<label>${f.nombre} %<input id="pc_${f.key}" inputmode="decimal"></label>`).join('');
+function openConfig(){ FONDOS.forEach(f => document.getElementById('pc_'+f.key).value = PCT[f.key]); dCfg.showModal(); }
+function saveConfig(e){
+  e.preventDefault();
+  const p = {}; FONDOS.forEach(f => p[f.key] = num(document.getElementById('pc_'+f.key).value));
+  const s = FONDOS.reduce((a,f)=>a+p[f.key],0);
+  if (Math.abs(s-100) > 0.001){ toast(`Suman ${s}%, deben sumar 100%`); return false; }
+  PCT = p; guardarConfig('pct', p); dCfg.close(); render(); toast('Porcentajes guardados'); return false;
+}
+
+/* --- Visor --- */
+async function view(id){
+  const it = items.find(i=>i.id===id);
+  const nombre = {ingreso:'Ingreso', egreso:'Egreso', traslado:'Traslado', prestamo:'Préstamo'}[it.tipo] || 'Movimiento';
+  vTitle.textContent = `${nombre} del ${fmtFecha(it.fecha)}${it.nota?' — '+it.nota:''}`;
+  vBody.innerHTML = '';
+  for (const f of it.comprobantes){
+    const url = URL.createObjectURL(await blobDe(f)); openUrls.push(url);
+    const w = document.createElement('div');
+    w.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${esc(f.nombre)}</b><a class="btn sm" href="${url}" download="${esc(f.nombre)}">Descargar</a></div>` +
+      (f.tipo.startsWith('image/') ? `<img src="${url}">` : f.tipo==='application/pdf' ? `<iframe src="${url}"></iframe>` : `<a href="${url}" target="_blank">Abrir archivo</a>`);
+    vBody.appendChild(w);
+  }
+  viewer.showModal();
+}
+function closeViewer(){ viewer.close(); openUrls.forEach(u=>URL.revokeObjectURL(u)); openUrls = []; }
+
+/* --- Exportar / respaldo --- */
+function download(name, blob){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000); }
+function exportCSV(){
+  const mes = fMes.value, r = resumen(items, mes);
+  const list = items.filter(i=>i.mes===mes).sort((a,b)=>a.fecha.localeCompare(b.fecha) || a.creado-b.creado);
+  const n = v => v ? String(Math.round(v*1000)/1000).replace('.', ',') : '';
+  const rows = [['Fecha','Tipo','Cuenta','Nota','Moneda','Monto original','Tasa','Monto ingreso USD','Diezmo','Inversión','Gastos personal','Compromiso','Sin fondo','Comprobantes']];
+  const comp = i => (i.comprobantes||[]).map(f=>f.nombre).join(' | ');
+  for (const i of list){
+    if (i.tipo === 'ingreso'){
+      rows.push([fmtFecha(i.fecha), 'Ingreso', cuentaTexto(i.cuenta), i.nota, i.moneda||'USD', n(i.montoOrig ?? i.monto), n(i.tasa), i.modo==='auto' ? n(i.monto) : '',
+        ...FONDOS.map(f=>n(i.asignacion[f.key])), i.modo===SIN_FONDO ? n(i.monto) : '', comp(i)]);
+    } else if (i.tipo === 'egreso'){
+      rows.push([fmtFecha(i.fecha), 'Egreso', cuentaTexto(i.cuenta), i.nota, i.moneda||'USD', n(totalMontos(i.montosOrig || i.montos)), n(i.tasa), '',
+        ...FONDOS.map(f=>n(i.montos[f.key])), n(i.montos[SIN_FONDO]), comp(i)]);
+    } else if (i.tipo === 'traslado'){
+      const c = comisionUSD(i);
+      rows.push([fmtFecha(i.fecha), 'Traslado', `${cuentaTexto(i.desde)} → ${cuentaTexto(i.hacia)}`,
+        `${i.nota ? i.nota + ' · ' : ''}Sale ${n(i.montoSale)} ${i.monedaDesde}, llega ${n(i.montoEntra)} ${i.monedaHacia}${i.comision ? `, comisión ${n(i.comision)} ${i.monedaDesde}` : ''}`,
+        i.monedaDesde, n(i.montoSale), n(i.tasa), i.asignacion ? n(i.montoRepartido) : '',
+        ...FONDOS.map(f=> i.asignacion ? n(i.asignacion[f.key]) : (f.key===i.comisionFondo ? n(c) : '')), i.comisionFondo===SIN_FONDO ? n(c) : '', comp(i)]);
+    } else if (i.tipo === 'ajuste'){
+      rows.push([fmtFecha(i.fecha), 'Ajuste (cuadre)', cuentaTexto(i.cuenta), i.nota, monedaDe(i.cuenta), n(i.monto), '', '', '', '', '', '', '', '']);
+    }
+  }
+  rows.push([]);
+  rows.push(['','','','MONTOS TOTALES','','','', n(r.ingresosRepartidos), ...FONDOS.map(f=>n(r.asignado[f.key])), '', '']);
+  rows.push(['','','','GASTADO','','','', '', ...FONDOS.map(f=>n(r.gastado[f.key])), n(r.egresosSinFondo), '']);
+  rows.push(['','','','DISPONIBLE','','','', '', ...FONDOS.map(f=>n(r.disponible[f.key])), '', '']);
+  rows.push(['','','','DISPONIBLE SIN DIEZMO','','','', n(r.disponibleSinDiezmo)]);
+  rows.push([]);
+  rows.push(['','','SALDO DE CUENTAS AL CIERRE DEL MES']);
+  const {saldo} = saldos(items, CUENTAS, mes + '-31');
+  CUENTAS.filter(c => c.activa || Math.abs(saldo[c.id]) > 0.004).forEach(c => rows.push(['','', cuentaTexto(c.id), '', c.moneda, n(saldo[c.id])]));
+  const csv = rows.map(r => r.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  download(`ingresos-egresos-${mes}.csv`, new Blob(['\ufeff'+csv], {type:'text/csv'}));
+}
+const blobToB64 = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+async function exportBackup(){
+  const out = [];
+  for (const i of items) out.push({...i, comprobantes: await Promise.all((i.comprobantes||[]).map(async f => ({id:f.id, nombre:f.nombre, tipo:f.tipo, data: await blobToB64(await blobDe(f))})))});
+  download(`respaldo-ingresos-egresos-${today()}.json`, new Blob([JSON.stringify({version:3, pct:PCT, cuentas:CUENTAS, movimientos:out})], {type:'application/json'}));
+  toast('Respaldo descargado');
+}
+async function importBackup(input){
+  const file = input.files[0]; input.value=''; if (!file) return;
+  try{
+    const data = JSON.parse(await file.text());
+    const list = data.movimientos || [];
+    if (!confirm(`Se cargarán ${list.length} movimientos${data.cuentas ? ' y la lista de cuentas' : ''}. Los que ya existan se reemplazan. ¿Continuar?`)) return;
+    for (const i of list){
+      i.comprobantes = await Promise.all((i.comprobantes||[]).map(async f => ({id:f.id||uid(), nombre:f.nombre, tipo:f.tipo, blob: await (await fetch(f.data)).blob()})));
+      await dbPut(i);
+    }
+    if (data.pct){ PCT = data.pct; await guardarConfig('pct', PCT); }
+    if (data.cuentas){ CUENTAS = data.cuentas; guardarCuentas(); renderFiltro(); }
+    await reload(); toast('Respaldo cargado');
+  }catch(err){ alert('No se pudo leer el respaldo: ' + err.message); }
+}
+// Borra ingresos, egresos, traslados y ajustes, y deja las cuentas en 0. Antes descarga un respaldo.
+async function empezarDeCero(){
+  const movs = items.filter(i => ['ingreso','egreso','traslado','ajuste'].includes(i.tipo));
+  const prest = items.filter(i => i.tipo === 'prestamo');
+  if (!confirm(`Se van a BORRAR ${movs.length} movimientos (ingresos, egresos, traslados y ajustes) y todas las cuentas quedarán en /private/tmp/claude-501/s/963999883249/scratchpad/cero.pl.\n\nAntes se descargará un respaldo completo con todo, por si lo necesitas después.\n\n¿Empezar de cero?`)) return;
+  const borrarPrest = prest.length && confirm(`¿Borrar también ${prest.length === 1 ? 'el préstamo' : 'los ' + prest.length + ' préstamos'} (${prest.map(p => p.entidad + ' ' + money(p.monto)).join(', ')})?\n\nAceptar = borrarlo también.\nCancelar = dejarlo, porque todavía se debe.`);
+  await exportBackup();
+  await new Promise(r => setTimeout(r, 800));
+  for (const i of movs) await dbDel(i.id);
+  if (borrarPrest) for (const p of prest) await dbDel(p.id);
+  CUENTAS.forEach(c => { c.saldoInicial = 0; delete c.saldoFecha; delete c.saldoMarca; });
+  guardarCuentas();
+  localStorage.setItem('desde-cero', today());
+  fCuenta.value = ''; await reload();
+  toast('Listo: la aplicación quedó en cero. El respaldo quedó en Descargas.');
+}
+
+/* --- Inicio --- */
+function mostrarError(msg){
+  let b = document.getElementById('errbar');
+  if (!b){ b = document.createElement('div'); b.id = 'errbar'; b.className = 'errbar'; document.body.appendChild(b); }
+  b.textContent = '⚠️ Algo falló en la aplicación: ' + msg + '. Tus datos siguen guardados. Toma una foto de este mensaje y envíasela a Claude.';
+}
+window.addEventListener('error', e => mostrarError(e.message));
+window.addEventListener('unhandledrejection', e => mostrarError(e.reason?.message || String(e.reason)));
+async function iniciar(){
+  fMes.value = today().slice(0,7);
+  await cargarConfig();
+  pintarTasa(); renderFiltro();
+  await reload();
+  if (TASA_HOY.fecha !== today()) actualizarTasa(false);   // busca el dólar del día (si hay internet)
+  // En vivo: lo que registre la IA desde WhatsApp (o el otro usuario) aparece solo.
+  let t1, t2;
+  sb.channel('finanzas')
+    .on('postgres_changes', {event:'*', schema:'public', table:'movimientos'}, () => { clearTimeout(t1); t1 = setTimeout(reload, 500); })
+    .on('postgres_changes', {event:'*', schema:'public', table:'config'}, () => { clearTimeout(t2); t2 = setTimeout(async () => { await cargarConfig(); pintarTasa(); renderFiltro(); render(); }, 500); })
+    .subscribe();
+}
+async function entrar(e){
+  e.preventDefault(); lErr.textContent = '';
+  const {error} = await sb.auth.signInWithPassword({email: lEmail.value.trim(), password: lPass.value});
+  if (error) lErr.textContent = 'No se pudo entrar: ' + (/invalid login/i.test(error.message) ? 'correo o contraseña incorrectos.' : error.message);
+  return false;
+}
+async function salir(){ await sb.auth.signOut(); location.reload(); }
+if (!sb){
+  lErr.textContent = 'Falta poner la dirección y la clave de Supabase en el archivo config.js.';
+} else {
+  let iniciado = false;
+  sb.auth.onAuthStateChange((evento, sesion) => {
+    if (sesion && !iniciado){
+      iniciado = true; login.classList.add('hidden'); quien.textContent = sesion.user.email;
+      setTimeout(() => iniciar().catch(err => mostrarError(err.message)), 0);
+    }
+    if (!sesion) login.classList.remove('hidden');
+  });
+}
+</script>
+</body>
+</html>
