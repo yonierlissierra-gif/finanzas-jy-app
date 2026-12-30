@@ -117,6 +117,17 @@
     <label>Contraseña<input id="lPass" type="password" required autocomplete="current-password"></label>
     <button class="btn primary">Entrar</button>
     <div id="lErr" class="small neg"></div>
+    <a href="#" class="small" onclick="return olvide(event)">¿Olvidaste tu contraseña?</a>
+  </form>
+</div>
+<div id="clave" class="login hidden">
+  <form class="card" onsubmit="return guardarClave(event)">
+    <h2 style="margin:0">Pon tu contraseña</h2>
+    <div class="small" id="cQuien">Elige la contraseña con la que vas a entrar.</div>
+    <label>Nueva contraseña<input id="cPass1" type="password" required minlength="8" autocomplete="new-password"></label>
+    <label>Repítela<input id="cPass2" type="password" required minlength="8" autocomplete="new-password"></label>
+    <button class="btn primary">Guardar y entrar</button>
+    <div id="cErr" class="small neg"></div>
   </form>
 </div>
 <header>
@@ -586,6 +597,7 @@ function num(s){
 <script>
 /* --- Nube (Supabase) --- */
 const CFG = window.FINANZAS_CONFIG || {};
+const LINK_TIPO = (location.hash.match(/[#&]type=(invite|recovery|signup|magiclink)/) || [])[1] || '';
 const configOk = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && !/TU-PROYECTO|TU-CLAVE/.test(CFG.supabaseUrl + CFG.supabaseAnonKey));
 const sb = configOk && window.supabase ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
 const BUCKET = 'comprobantes';
@@ -1361,6 +1373,24 @@ async function entrar(e){
   if (error) lErr.textContent = 'No se pudo entrar: ' + (/invalid login/i.test(error.message) ? 'correo o contraseña incorrectos.' : error.message);
   return false;
 }
+async function olvide(e){
+  e.preventDefault(); lErr.textContent = '';
+  const email = lEmail.value.trim();
+  if (!email){ lErr.textContent = 'Escribe tu correo arriba y vuelve a tocar "¿Olvidaste tu contraseña?".'; return false; }
+  const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: location.href.split('#')[0]});
+  lErr.textContent = error ? 'No se pudo enviar: ' + error.message : 'Listo: revisa tu correo y abre el enlace para poner una contraseña nueva.';
+  return false;
+}
+let pendienteInicio = null;
+async function guardarClave(e){
+  e.preventDefault(); cErr.textContent = '';
+  if (cPass1.value !== cPass2.value){ cErr.textContent = 'Las dos contraseñas no son iguales.'; return false; }
+  const {error} = await sb.auth.updateUser({password: cPass1.value});
+  if (error){ cErr.textContent = 'No se pudo guardar: ' + error.message; return false; }
+  clave.classList.add('hidden'); history.replaceState(null, '', location.pathname + location.search);
+  if (pendienteInicio){ const f = pendienteInicio; pendienteInicio = null; f(); }
+  return false;
+}
 async function salir(){ await sb.auth.signOut(); location.reload(); }
 if (!sb){
   lErr.textContent = 'Falta poner la dirección y la clave de Supabase en el archivo config.js.';
@@ -1369,8 +1399,10 @@ if (!sb){
   sb.auth.onAuthStateChange((evento, sesion) => {
     if (sesion && !iniciado){
       iniciado = true; login.classList.add('hidden'); quien.textContent = sesion.user.email;
-      setTimeout(() => iniciar().catch(err => mostrarError(err.message)), 0);
-    }
+      const arrancar = () => setTimeout(() => iniciar().catch(err => mostrarError(err.message)), 0);
+      if (LINK_TIPO || evento === 'PASSWORD_RECOVERY'){ cQuien.textContent = 'Hola ' + sesion.user.email + ': elige la contraseña con la que vas a entrar.'; clave.classList.remove('hidden'); pendienteInicio = arrancar; }
+      else arrancar();
+    } else if (sesion && evento === 'PASSWORD_RECOVERY'){ clave.classList.remove('hidden'); }
     if (!sesion) login.classList.remove('hidden');
   });
 }
