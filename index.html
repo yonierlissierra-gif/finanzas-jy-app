@@ -597,7 +597,11 @@ function num(s){
 <script>
 /* --- Nube (Supabase) --- */
 const CFG = window.FINANZAS_CONFIG || {};
-const LINK_TIPO = (location.hash.match(/[#&]type=(invite|recovery|signup|magiclink)/) || [])[1] || '';
+// Enlaces para poner contraseña: #access_token...&type=invite (correo de Supabase) o ?token_hash=...&type=recovery
+// (enlace enviado por WhatsApp: solo se activa cuando la persona lo abre, no con la vista previa).
+const QS = new URLSearchParams(location.search);
+const TOKEN_HASH = QS.get('token_hash');
+const LINK_TIPO = (location.hash.match(/[#&]type=(invite|recovery|signup|magiclink)/) || [])[1] || (TOKEN_HASH ? (QS.get('type') || 'recovery') : '');
 const configOk = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && !/TU-PROYECTO|TU-CLAVE/.test(CFG.supabaseUrl + CFG.supabaseAnonKey));
 const sb = configOk && window.supabase ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
 const BUCKET = 'comprobantes';
@@ -1387,7 +1391,7 @@ async function guardarClave(e){
   if (cPass1.value !== cPass2.value){ cErr.textContent = 'Las dos contraseñas no son iguales.'; return false; }
   const {error} = await sb.auth.updateUser({password: cPass1.value});
   if (error){ cErr.textContent = 'No se pudo guardar: ' + error.message; return false; }
-  clave.classList.add('hidden'); history.replaceState(null, '', location.pathname + location.search);
+  clave.classList.add('hidden'); history.replaceState(null, '', location.pathname);
   if (pendienteInicio){ const f = pendienteInicio; pendienteInicio = null; f(); }
   return false;
 }
@@ -1405,6 +1409,11 @@ if (!sb){
     } else if (sesion && evento === 'PASSWORD_RECOVERY'){ clave.classList.remove('hidden'); }
     if (!sesion) login.classList.remove('hidden');
   });
+  if (TOKEN_HASH){
+    sb.auth.verifyOtp({token_hash: TOKEN_HASH, type: LINK_TIPO}).then(({error}) => {
+      if (error){ history.replaceState(null, '', location.pathname); lErr.textContent = 'Este enlace ya se usó o venció. Pide uno nuevo.'; }
+    });
+  }
 }
 </script>
 </body>
